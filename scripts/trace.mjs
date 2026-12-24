@@ -5,12 +5,12 @@ import { gameReducer, initialState } from '../src/game/reducer.js';
 import { POSITION_WEIGHTS, setSeed, rnd } from '../src/game/constants.js';
 import { computeOVR, clutchChance, clubRatingBar, stretchFor, formBonus } from '../src/game/engine.js';
 const D = (s, a) => gameReducer(s, a);
-function sc(c, o, p) {
+function sc(c, o, p, edge) {
   const w = POSITION_WEIGHTS[p.position];
   const v = (e, m = 1) => { let s = 0; for (const [k, x] of Object.entries(e || {})) {
     if (k === 'managerTrust') s += x * 0.9; else if (k === 'injuryRisk') s -= x * 0.45;
     else if (w[k] !== undefined) s += x * (2 + w[k] * 14); } return s * m; };
-  if (c.type === 'clutch') { const q = clutchChance(c, o, p) / 100; return v(o.reward, q) + v(o.failPenalty, 1 - q); }
+  if (c.type === 'clutch') { const q = clutchChance(c, o, p, edge) / 100; return v(o.reward, q) + v(o.failPenalty, 1 - q); }
   return v(o.effects);
 }
 setSeed(4242);
@@ -26,7 +26,7 @@ for (let n = 0; n < 400; n++) {
       const c = s.cardsQueue[s.cardIndex];
       if (!c) { s = D(s, { type: 'ADVANCE_CARD' }); continue; }
       const nn = c.options ? c.options.length : 0; let i2 = 0;
-      if (nn) { let bs = -1e9; c.options.forEach((o, i) => { const q = sc(c, o, s.player); if (q > bs) { bs = q; i2 = i; } }); }
+      if (nn) { let bs = -1e9; c.options.forEach((o, i) => { const q = sc(c, o, s.player, s.match?.edge.value); if (q > bs) { bs = q; i2 = i; } }); }
       s = D(s, { type: 'RESOLVE_CARD', optionIndex: i2 }); s = D(s, { type: 'ADVANCE_CARD' });
     }
     else if (s.gamePhase === 'national_team') s = D(s, { type: 'PLAY_NATIONAL_TEAM' });

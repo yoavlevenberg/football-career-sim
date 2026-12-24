@@ -6,7 +6,7 @@ import { findClub } from '@/game/league';
 import { kitOf } from '@/components/ui/kit';
 import { Count, Crest, calm } from '@/components/ui/bits';
 import { Cup } from '@/components/ui/icons';
-import PlayerFace from '@/components/ui/PlayerFace';
+import Portrait from '@/components/figure/Portrait';
 
 const clubOf = (name) => findClub(name) || { name, color: '#8fa1b6' };
 const tally = (list) => [...new Set(list)].map((x) => [x, list.filter((y) => y === x).length]).sort((a, b) => b[1] - a[1]);
@@ -56,7 +56,7 @@ export default function RetireScreen({ state, dispatch }) {
     <div className="app">
       <article className="pane car">
         <header>
-          <PlayerFace appearance={player.avatar} size={104} />
+          <Portrait avatar={player.avatar} color={state.currentClub.color} size={150} />
           <h1>{player.name}</h1>
           <p>{POSITION_LABELS[player.position]}. {seasons}, מגיל {log[0].age} עד {log[log.length - 1].age}.</p>
           <p className="rank"><b>{legacy.rank}</b><span>ציון קריירה {Math.round(legacy.score)} מתוך 100</span></p>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LEAGUE_LABELS } from '@/game/constants';
 import { clutchChance } from '@/game/engine';
 import { myFixture } from '@/game/league';
-import { SKIN_TONES, HAIR_COLORS } from '@/components/ui/PlayerFace';
+import { hairColor, skinColor } from '@/components/ui/look';
 import { kitOf, awayShirt, luminance } from '@/components/ui/kit';
 import { Crest, Seg, calm } from '@/components/ui/bits';
 import Stage from '@/components/stage/Stage';
@@ -29,13 +29,13 @@ function dress({ player, currentClub }, { club: opp, home }) {
   const colors = home ? [currentClub.color, opp.color] : [opp.color, currentClub.color];
   const away = awayShirt(...colors);
   const { avatar } = player, side = home ? 0 : 1;
-  const skin = SKIN_TONES.find((s) => s.id === avatar.skin)?.color;
+  const skin = skinColor(avatar);
   return {
     key: [currentClub.name, opp.name, home].join('|'),
     home: colors[0], away, side, slot: SLOT[player.position][side],
     kit: currentClub.color, hi: kit.hi, on: luminance(currentClub.color) > 0.42 ? '#0b1522' : '#ffffff',
     name: player.name, number: avatar.number, skin,
-    hair: avatar.hair === 'bald' ? skin : HAIR_COLORS.find((h) => h.id === avatar.hairColor)?.color,
+    hair: avatar.hair === 'bald' ? skin : hairColor(avatar), height: avatar.height, weight: avatar.weight,
     boards: [player.name, LEAGUE_LABELS[currentClub.league], currentClub.name],
   };
 }
@@ -93,7 +93,7 @@ export default function SeasonScreen({ state, dispatch }) {
   const { season, match, cardResult, player } = view;
   const score = live?.score || match;
   const penalty = live ? live.penalty : card?.pen && !cardResult
-    ? { seen: card.pen.seen, aim, pay: card.options.map((o) => o.reward.managerTrust), chance: card.options.map((o) => Math.round(clutchChance(card, o, player))) }
+    ? { seen: card.pen.seen, aim, pay: card.options.map((o) => o.reward.managerTrust), chance: card.options.map((o) => Math.round(clutchChance(card, o, player, match.edge.value))) }
     : null;
   const cupName = match && match.comp !== 'league' ? season.cups[match.comp].name : null;
 
@@ -103,7 +103,7 @@ export default function SeasonScreen({ state, dispatch }) {
   } else if (card) {
     panel = cardResult
       ? <CardResult card={card} result={cardResult} match={card.type === 'clutch' ? match : null} cupName={cupName} onNext={() => send({ type: 'ADVANCE_CARD' })} />
-      : <CardChoice card={card} player={player} aim={aim} onChoose={(i) => send({ type: 'RESOLVE_CARD', optionIndex: i })} />;
+      : <CardChoice card={card} player={player} edge={match?.edge} aim={aim} onChoose={(i) => send({ type: 'RESOLVE_CARD', optionIndex: i })} />;
   } else if (view.gamePhase === 'training') panel = <Training state={view} dispatch={dispatch} onPreview={setPreview} />;
   else if (view.gamePhase === 'season_recap') panel = <Recap state={view} dispatch={send} />;
   else if (view.gamePhase === 'transfer') panel = <Transfer state={view} dispatch={send} />;

@@ -54,7 +54,7 @@ export function rollTalent(position) {
   return out;
 }
 
-export const DEFAULT_AVATAR = { number: 10, skin: 'fair', hair: 'short', hairColor: 'black', beard: 'none' };
+export const DEFAULT_AVATAR = { number: 10, skin: 'fair', hair: 'short', hairColor: 'brown', beard: 'none', height: 180, weight: 75 };
 
 export function createPlayer(name, position, preRolledAbilities, avatar) {
   const abilities = preRolledAbilities || rollStartingAbilities(position);
@@ -124,8 +124,11 @@ export function trainingGain(abilityValue, age, managerTrust, clubTier = 4) {
   // suddenly develop a third slower than a 19-year-old. Younger is always faster,
   // but the drop-off is gradual, and the prime years (20-27) still make real
   // progress instead of flatlining.
-  // 15 -> 1.90 | 18 -> 1.68 | 21 -> 1.45 | 24 -> 1.23 | 27 -> 1.00 | 30 -> 0.78 | 33 -> 0.55
-  const ageFactor = clamp(1.9 - (age - 17) * 0.075, 0.3, 1.9);
+  // Quick up to 20, then a sharp drop to 25 so the head start doesn't make 85 routine.
+  // 17 -> 2.30 | 18 -> 2.18 | 20 -> 1.94 | 22 -> 1.50 | 25 to 31 -> 0.85 | 33 -> 0.70
+  const ageFactor = age <= 20 ? 2.3 - (Math.max(age, 17) - 17) * 0.12
+    : age <= 25 ? 1.94 - (age - 20) * 0.218
+      : Math.max(0.3, 0.85 - Math.max(0, age - 31) * 0.075);
   // Now that players keep developing through their twenties, the upper bands have
   // to bite much harder — otherwise everyone ends up in the high 80s and the
   // rating stops meaning anything. 95 is the hard ceiling: only ~10% of careers
@@ -477,13 +480,27 @@ export function simulateNationalTeam(player) {
 // ---------- Cards ----------
 // Single source of truth for clutch odds. The UI must import this rather than
 // recomputing — a displayed percentage that differs from the rolled one is a lie.
-// Ability moves the odds a lot, but never past 88%: there is always some luck.
-export const MIN_CHANCE = 6;
-export const MAX_CHANCE = 88;
-export function clutchChance(card, option, player) {
+// Ability moves the odds a lot, but there is always some luck.
+// `edge` is what this particular match adds or takes, see matchEdge.
+export const MIN_CHANCE = 5;
+export const MAX_CHANCE = 95;
+export function clutchChance(card, option, player, edge = 0) {
   const ab = player.abilities[card.relevantAbility];
-  if (card.pen) return penaltyOdds(card.pen, card.options.indexOf(option), ab);
-  return clamp(card.baseChance + (ab - 60) + (option?.modifier || 0), MIN_CHANCE, MAX_CHANCE);
+  if (card.pen) return penaltyOdds(card.pen, card.options.indexOf(option), ab, edge);
+  return clamp(card.baseChance + (ab - 60) + (option?.modifier || 0) + edge, MIN_CHANCE, MAX_CHANCE);
+}
+
+// How the match itself moves the odds: a point for every point between the clubs,
+// up to 6 either way, and 4 off for the pressure of a final. Never worse than -10.
+export function matchEdge(ours, theirs, final) {
+  const gap = Math.round(clamp(ours - theirs, -6, 6));
+  const names = [final && 'גמר', gap >= 2 ? 'משחק נוח' : gap <= -2 ? 'יריבה חזקה' : !final && 'משחק שקול'].filter(Boolean);
+  return { value: Math.max(-10, gap - (final ? 4 : 0)), label: names.join(', ') };
+}
+
+export function riskOf(chance) {
+  const c = Math.round(chance);
+  return c >= 65 ? { id: 'safe', label: 'בטוח יחסית' } : c >= 45 ? { id: 'even', label: 'מאוזן' } : { id: 'bold', label: 'הימור' };
 }
 
 // ---------- Penalty ----------
@@ -496,23 +513,33 @@ export function dealPenalty(shooting) {
   return { covered: [randInt(0, 2), ...high], seen: shooting >= READS_KEEPER_AT ? high[randInt(0, 1)] : -1 };
 }
 // How often an open spot is still missed, and how often a covered one goes in.
-const penMiss = (s) => clamp(0.13 - (s - 55) * 0.004, 0.02, 0.18);
-const penPower = (s) => clamp((s - 60) * 0.009, 0, 0.25);
-export function penaltyOdds(pen, spot, shooting) {
-  if (spot === pen.seen) return Math.round(100 * penPower(shooting));
+// Kinder to a beginner: the help is largest at 55 and gone by 75.
+const penMiss = (s) => (s >= 75 ? clamp(0.13 - (s - 55) * 0.004, 0.02, 0.05) : clamp(0.1 - (s - 55) * (s < 55 ? 0.004 : 0.0025), 0.05, 0.18));
+const penPower = (s) => (s >= 75 ? clamp((s - 60) * 0.009, 0.135, 0.25) : Math.max(0, 0.03 + (s - 55) * 0.00525));
+const penBase = (pen, spot, shooting) => {
+  if (spot === pen.seen) return penPower(shooting);
   const open = spot < 3 ? 2 / 3 : pen.seen >= 0 ? 1 / 2 : 1 / 3;
-  return Math.round(100 * (open * (1 - penMiss(shooting)) + (1 - open) * penPower(shooting)));
+  return open * (1 - penMiss(shooting)) + (1 - open) * penPower(shooting);
+};
+export function penaltyOdds(pen, spot, shooting, edge = 0) {
+  return clamp(Math.round(100 * penBase(pen, spot, shooting)) + edge, MIN_CHANCE, MAX_CHANCE);
 }
-export function rollPenalty(pen, spot, shooting) {
-  return pen.covered.includes(spot) ? rnd() < penPower(shooting) : rnd() >= penMiss(shooting);
+// The keeper's corners are already set, so the roll depends on them. Both cases
+// are scaled together so that overall it comes to exactly the odds shown.
+export function rollPenalty(pen, spot, shooting, edge = 0) {
+  const p = pen.covered.includes(spot) ? penPower(shooting) : 1 - penMiss(shooting);
+  const base = penBase(pen, spot, shooting), shown = penaltyOdds(pen, spot, shooting, edge) / 100;
+  return rnd() < (shown <= base ? p * shown / base : 1 - (1 - p) * (1 - shown) / (1 - base));
 }
 
 // ---------- Growth from big moments ----------
-// The riskier the option that came off, the more the ability behind it grows.
-export function momentGrowth(chance, abilityValue, gives) {
+// The riskier the option that came off, the more the ability behind it grows,
+// and a youngster learns more from it.
+export function momentGrowth(chance, abilityValue, gives, age) {
   if (gives === 'keep') return 0;
   const base = chance < 35 ? 1 : chance < 55 ? 0.6 : 0.2;
-  return Math.round(base * (abilityValue >= 82 ? 0.5 : 1) * 10) / 10;
+  const young = age <= 18 ? 1.6 : age <= 20 ? 1.35 : 1;
+  return Math.round(base * young * (abilityValue >= 82 ? 0.5 : 1) * 10) / 10;
 }
 
 export function eligibleCards(age, position, player) {
@@ -646,7 +673,7 @@ function shuffle(arr) {
 }
 
 // ---------- Resolve a card option ----------
-export function resolveCard(card, optionIndex, player) {
+export function resolveCard(card, optionIndex, player, edge = 0) {
   const option = card.options ? card.options[optionIndex] : null;
   const deltas = {};
   let success = null;
@@ -657,12 +684,12 @@ export function resolveCard(card, optionIndex, player) {
 
   if (card.type === 'clutch') {
     const ab = player.abilities[card.relevantAbility];
-    chance = clutchChance(card, option, player);
-    success = card.pen ? rollPenalty(card.pen, optionIndex, ab) : rnd() * 100 < chance;
+    chance = clutchChance(card, option, player, edge);
+    success = card.pen ? rollPenalty(card.pen, optionIndex, ab, edge) : rnd() * 100 < chance;
     gives = MOMENTS[card.id].gives[optionIndex];
     const apply = success ? option.reward : (option.failPenalty || {});
     for (const k of Object.keys(apply || {})) deltas[k] = apply[k];
-    if (success) growth = momentGrowth(chance, ab, gives);
+    if (success) growth = momentGrowth(chance, ab, gives, player.age);
     if (growth) deltas[card.relevantAbility] = (deltas[card.relevantAbility] || 0) + growth;
   } else if (card.type === 'tradeoff' || card.type === 'dilemma') {
     const eff = option.effects || {};

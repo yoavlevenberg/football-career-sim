@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { POSITION_LABELS } from '@/game/constants';
-import PlayerFace from '@/components/ui/PlayerFace';
+import Portrait from '@/components/figure/Portrait';
 import { MiniShirt } from '@/components/ui/Shirt';
 
 // [position, across, back]: 0-1 from the attacking left wing and from the goal attacked.
@@ -8,7 +8,6 @@ const SPOTS = [
   ['ST', 0.5, 0.1], ['LW', 0.15, 0.2], ['RW', 0.85, 0.2], ['CAM', 0.5, 0.31], ['CM', 0.34, 0.47], ['CDM', 0.62, 0.6],
   ['LB', 0.12, 0.72], ['RB', 0.88, 0.72], ['CB', 0.35, 0.78], ['CB', 0.65, 0.78], ['GK', 0.5, 0.94],
 ];
-const SHORT = { GK: 'שוער', ST: 'חלוץ', RW: 'כנף', LW: 'כנף', CAM: 'קשר התקפי', CM: 'קשר', CDM: 'קשר אחורי', RB: 'מגן', LB: 'מגן', CB: 'בלם' };
 
 const NARROW = '(max-width: 560px)';
 const useNarrow = () => useSyncExternalStore(
@@ -48,12 +47,12 @@ export default function PositionPitch({ value, onChange, avatar, club }) {
         </g>
       </svg>
       {SPOTS.map((spot, i) => (
-        <button key={i} type="button" className="mate" style={place(spot)} aria-pressed={spot[0] === value} aria-label={POSITION_LABELS[spot[0]]} data-me={i === mine || undefined} onClick={() => onChange(spot[0])}>
-          <MiniShirt color="#eef3f8" /><span>{SHORT[spot[0]]}</span>
+        <button key={i} type="button" className="mate" style={place(spot)} aria-pressed={spot[0] === value} aria-label={`${POSITION_LABELS[spot[0]]}, ${spot[0]}`} title={POSITION_LABELS[spot[0]]} data-me={i === mine || undefined} onClick={() => onChange(spot[0])}>
+          <MiniShirt color="#eef3f8" /><span>{spot[0]}</span>
         </button>
       ))}
       <div className="me" style={place(SPOTS[mine])} aria-hidden="true">
-        <PlayerFace appearance={avatar} size={58} /><MiniShirt color={club.color} number={avatar.number} /><span>{SHORT[value]}</span>
+        <Portrait avatar={avatar} color={club.color} crop="body" size={64} /><span>{value}</span>
       </div>
     </div>
   );

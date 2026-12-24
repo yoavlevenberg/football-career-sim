@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ABILITY_LABELS } from '@/game/constants';
-import { clutchChance, momentGrowth, READS_KEEPER_AT } from '@/game/engine';
+import { clutchChance, momentGrowth, riskOf, READS_KEEPER_AT } from '@/game/engine';
 import { inThe } from '@/game/league';
 import { MOMENTS, PENALTY_SPOTS } from '@/game/moments';
 import { Effects } from '@/components/ui/bits';
@@ -9,14 +9,21 @@ const WIN = { goal: 'שער שלך', assist: 'בישול שלך', stop: 'השע�
 const LOSE = { goal: 'בלי שער', assist: 'בלי שער', stop: 'ספיגה', keep: 'התוצאה לא משתנה' };
 
 // What an option gives if it works, growth in the ability included.
-function gains(card, option, i, player) {
+function gains(card, option, i, player, edge) {
   const gives = MOMENTS[card.id].gives[i];
-  const chance = clutchChance(card, option, player);
-  const growth = momentGrowth(chance, player.abilities[card.relevantAbility], gives);
+  const chance = clutchChance(card, option, player, edge);
+  const growth = momentGrowth(chance, player.abilities[card.relevantAbility], gives, player.age);
   const win = { ...option.reward };
   if (growth) win[card.relevantAbility] = (win[card.relevantAbility] || 0) + growth;
   return { gives, chance, win };
 }
+
+const Risk = ({ chance }) => { const r = riskOf(chance); return <span className={`tag ${r.id}`}>{r.label}</span>; };
+
+// Why the odds are a little better or worse than usual today.
+const Edge = ({ edge }) => (
+  <p className="edge"><b>{edge.label}</b>{edge.value !== 0 && <span className={edge.value > 0 ? 'y' : 'n'}>{Math.abs(edge.value)}% {edge.value > 0 ? 'יותר' : 'פחות'} סיכוי</span>}</p>
+);
 
 const count = (n, one, many) => (n === 1 ? one : `${n} ${many}`);
 
@@ -49,7 +56,7 @@ export function Stretch({ stretch, delayed }) {
 
 const TYPE = { tradeoff: 'אימונים ושגרה', dilemma: 'מחוץ למגרש', consequence: 'החלטה ישנה חוזרת אליך' };
 
-export function CardChoice({ card, player, onChoose, aim }) {
+export function CardChoice({ card, player, edge, onChoose, aim }) {
   const clutch = card.type === 'clutch';
   const title = card._title || card.title, text = card._text || card.text;
   const head = (
@@ -58,6 +65,7 @@ export function CardChoice({ card, player, onChoose, aim }) {
       <h2 className="big">{title}</h2>
       <p className="say">{text}</p>
       {clutch && <p className="skill">קובעת כאן: <b>{ABILITY_LABELS[card.relevantAbility]} {Math.round(player.abilities[card.relevantAbility])}</b></p>}
+      {clutch && <Edge edge={edge} />}
     </>
   );
   if (card.type === 'consequence') {
@@ -67,12 +75,12 @@ export function CardChoice({ card, player, onChoose, aim }) {
     );
   }
   if (card.pen) {
-    const option = card.options[aim], g = gains(card, option, aim, player);
+    const option = card.options[aim], g = gains(card, option, aim, player, edge.value);
     const seen = card.pen.seen;
     return (
       <>
         {head}
-        <p className="say strong">{PENALTY_SPOTS[aim]}: {Math.round(g.chance)}% שתכבוש</p>
+        <p className="say strong">{PENALTY_SPOTS[aim]}: {Math.round(g.chance)}% שתכבוש <Risk chance={g.chance} /></p>
         <div className="acts"><button type="button" className="go" onClick={() => onChoose(aim)}>לבעוט</button></div>
         <div className="what">
           <div><b className="y">אם נכנס</b>{WIN.goal}<Effects effects={g.win} /></div>
@@ -88,7 +96,7 @@ export function CardChoice({ card, player, onChoose, aim }) {
       {head}
       <div className="opts">
         {card.options.map((o, i) => {
-          const g = clutch ? gains(card, o, i, player) : null;
+          const g = clutch ? gains(card, o, i, player, edge.value) : null;
           return (
             <button key={i} type="button" className="opt" onClick={() => onChoose(i)}>
               {o.emoji && <span className="em" aria-hidden="true">{o.emoji}</span>}
@@ -104,7 +112,7 @@ export function CardChoice({ card, player, onChoose, aim }) {
                 {o.queueConsequence && <small className="risk">עלול לחזור אליך בעונות הבאות</small>}
                 {o.effectsDelayed && <small>בעונה הבאה: <Effects effects={o.effectsDelayed} /></small>}
               </span>
-              {clutch && <span className="odds" style={{ '--v': g.chance }}><b>{Math.round(g.chance)}%</b></span>}
+              {clutch && <span className="chance"><span className="odds" style={{ '--v': g.chance }}><b>{Math.round(g.chance)}%</b></span><Risk chance={g.chance} /></span>}
             </button>
           );
         })}

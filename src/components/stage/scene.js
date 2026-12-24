@@ -75,7 +75,7 @@ export function createScene(canvas) {
   const P = Array.from({ length: N }, (_, i) => {
     const root = new Object3D(); root.rotation.order = 'YXZ'; root.scale.setScalar(1.16); const hip = J(root, 0, .93, 0), torso = J(hip, 0, .06, 0), head = J(torso, 0, .74, 0);
     const a = [-1, 1].map((s) => { const u = J(torso, s * .25, .48, 0); return { u, f: J(u, 0, -.27, 0) }; }), l = [-1, 1].map((s) => { const t = J(hip, s * .1, -.05, 0); return { t, s: J(t, 0, -.42, 0) }; });
-    return { i, s: i < 11 ? 0 : 1, n: i % 11, x: 0, z: 0, vx: 0, vz: 0, h: 0, ph: rnd(0, 6), w: rnd(.4, .9), root, hip, torso, head, a, l, kick: 9, cheer: 0, dive: 0, dw: 0, dy: 0, crouch: 0, tx: 0, tz: 0, max: 7 };
+    return { i, s: i < 11 ? 0 : 1, n: i % 11, x: 0, z: 0, vx: 0, vz: 0, h: 0, ph: rnd(0, 6), w: rnd(.4, .9), root, hip, torso, head, a, l, kick: 9, cheer: 0, dive: 0, dw: 0, dy: 0, crouch: 0, tx: 0, tz: 0, max: 7, tall: 1, wide: 1 };
   });
   const numMat = new MeshBasicMaterial({ transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }), num = new Mesh(new PlaneGeometry(.3, .34), numMat); num.matrixAutoUpdate = false; S.add(num); const numL = new Object3D(); numL.position.set(0, .31, -.147); numL.rotation.y = Math.PI;
   const ring = new Mesh(new RingGeometry(.62, .82, 40), new MeshBasicMaterial({ color: '#ffd25a', transparent: true, side: DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; S.add(ring);
@@ -128,7 +128,7 @@ export function createScene(canvas) {
   }
   function pose(p) {
     const r = clamp(p.sp / 6, 0, 1), a = Math.sin(p.ph2), idle = Math.sin(t * 2 + p.ph) * .04, c = p.cheer, D = p.dive;
-    p.root.position.set(p.x, (c ? Math.abs(Math.sin(t * 6 + p.ph)) * .42 * c : Math.abs(a) * .05 * r) + p.dy, p.z); p.root.rotation.set(0, p.h, 0); p.root.scale.setScalar(p.hidden ? .0001 : 1.16);
+    p.root.position.set(p.x, (c ? Math.abs(Math.sin(t * 6 + p.ph)) * .42 * c : Math.abs(a) * .05 * r) + p.dy, p.z); p.root.rotation.set(0, p.h, 0); const sc = p.hidden ? .0001 : 1.16 * p.tall; p.root.scale.set(sc * p.wide, sc, sc * p.wide);
     p.hip.position.y = .93 - .13 * p.crouch * (1 - D); p.torso.rotation.set(.05 + r * .2 + p.crouch * .35 * (1 - D), a * .16 * r, 0); p.head.rotation.x = -r * .12 - p.crouch * .25;
     p.l.forEach((l, i) => { const s = i ? 1 : -1, w = a * s; l.t.rotation.set(-w * .85 * r - p.crouch * .55 * (1 - D), 0, s * (.03 + p.crouch * .16)); l.s.rotation.x = r * (.35 + Math.max(0, Math.cos(p.ph2) * s) * 1.15) + p.crouch * .95 * (1 - D); });
     p.a.forEach((q, i) => { const s = i ? 1 : -1; q.u.rotation.set(a * s * .8 * r + idle - p.crouch * .5, 0, s * (.12 + p.crouch * .55)); q.f.rotation.x = -.25 - r * 1.15 - p.crouch * .5; if (c) { q.u.rotation.set(-2.7 * c + Math.sin(t * 9 + s) * .14, 0, s * .45); q.f.rotation.x = -.2; } });
@@ -206,9 +206,9 @@ export function createScene(canvas) {
   }
   const shade = (c, m) => new Color(c).multiplyScalar(m);
   const api = {
-    teams({ home, away, side, kit, hi, on, slot = 8, name = '', number = 10, skin = '#f0c8a0', hair = '#4a2c14', boards: signs = [] }) {
+    teams({ home, away, side, kit, hi, on, slot = 8, name = '', number = 10, height = 180, weight = 75, skin = '#f0c8a0', hair = '#4a2c14', boards: signs = [] }) {
       meSide = side; me = P[side * 11 + slot]; scorer = null; tag.material.map?.dispose(); tag.material.map = drawTag(name); tag.material.needsUpdate = true;
-      P.forEach((p) => { const gk = !p.n, c = new Color(gk ? (p.s ? '#ff8a2b' : '#9a5cff') : p.s ? away : home), sk = new Color(p === me ? skin : skins[(p.i * 7 + 2) % 5]), sh = gk ? shade(c, .45) : p.s ? (c.r + c.g + c.b > 2 ? new Color('#1d2c46') : shade(c, .3)) : new Color('#f3f6fa'), hr = new Color(p === me ? hair : ['#1a1a1a', '#4a2c14', '#2a1a10', '#c9a04e'][p.i % 4]);
+      P.forEach((p) => { p.tall = p === me ? height / 180 : 1; p.wide = p === me ? clamp(1 + (weight / (height / 100) ** 2 - 22.8) * .03, .92, 1.16) : 1; const gk = !p.n, c = new Color(gk ? (p.s ? '#ff8a2b' : '#9a5cff') : p.s ? away : home), sk = new Color(p === me ? skin : skins[(p.i * 7 + 2) % 5]), sh = gk ? shade(c, .45) : p.s ? (c.r + c.g + c.b > 2 ? new Color('#1d2c46') : shade(c, .3)) : new Color('#f3f6fa'), hr = new Color(p === me ? hair : ['#1a1a1a', '#4a2c14', '#2a1a10', '#c9a04e'][p.i % 4]);
         inst.torso.setColorAt(p.i, c); inst.hips.setColorAt(p.i, sh); inst.head.setColorAt(p.i, sk); inst.hair.setColorAt(p.i, hr);
         for (const k of [0, 1]) { const n = p.i * 2 + k; inst.upper.setColorAt(n, c); inst.fore.setColorAt(n, gk ? c : sk); inst.thigh.setColorAt(n, sh); inst.shin.setColorAt(n, c); inst.boot.setColorAt(n, new Color(p === me ? '#ffd25a' : '#11161d')); } });
       for (const k in inst) inst[k].instanceColor.needsUpdate = true;

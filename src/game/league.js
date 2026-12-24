@@ -5,6 +5,7 @@ import {
   CLUBS, PROMOTIONS, RELEGATIONS, BASE_GOALS, BASE_ASSISTS, TIER_MOD,
   clamp, rand, randInt, rnd,
 } from './constants.js';
+import { matchEdge } from './engine.js';
 
 const BY_NAME = new Map(CLUBS.map((c) => [c.name, c]));
 export const findClub = (name) => BY_NAME.get(name) || null;
@@ -223,7 +224,7 @@ export function freezeMatch(season, meta, ctx) {
   else if (meta.lead === 'behind') score = BEHIND[randInt(0, BEHIND.length - 1)];
   else score = [poisson(lu * meta.at / 95), poisson(lt * meta.at / 95)];
   const share = shareGoals(score[0], lu, matchExpectation(ctx.player, ctx.club, season.form));
-  return { comp: 'league', opp, home, minute: meta.at, us: score[0], them: score[1], ...share };
+  return { comp: 'league', edge: matchEdge(ctx.club.clubAvgOvr, season.rows[opp].strength, false), opp, home, minute: meta.at, us: score[0], them: score[1], ...share };
 }
 
 // outcome: 'goal' | 'assist' | 'conceded' | null
@@ -298,7 +299,7 @@ export function freezeFinal(season, key, meta, ctx) {
   const opp = cupOpponent(season, ctx.club, key === 'europe', 4);
   const [us, them] = DRAWS[randInt(0, DRAWS.length - 1)];
   const share = shareGoals(us, 1.4, matchExpectation(ctx.player, ctx.club, season.form));
-  return { comp: key, oppClub: { name: opp.name, logo: opp.logo, color: opp.color }, home: true, minute: meta.at, us, them, ...share };
+  return { comp: key, edge: matchEdge(ctx.club.clubAvgOvr, opp.clubAvgOvr, true), oppClub: { name: opp.name, logo: opp.logo, color: opp.color }, home: true, minute: meta.at, us, them, ...share };
 }
 
 export function finishFinal(season, key, match) {

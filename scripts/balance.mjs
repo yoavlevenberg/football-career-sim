@@ -52,7 +52,7 @@ let totalSeasons = 0, totalCards = 0;
 
 // Skilled-player card policy: value ability gains for the position, protect
 // manager trust (it gates minutes), and avoid stacking injury risk.
-function scoreOption(card, opt, player) {
+function scoreOption(card, opt, player, edge) {
   const w = POSITION_WEIGHTS[player.position];
   const val = (eff, mult = 1) => {
     let s = 0;
@@ -65,18 +65,18 @@ function scoreOption(card, opt, player) {
     return s * mult;
   };
   if (card.type === 'clutch') {
-    const p = clutchChance(card, opt, player) / 100;
+    const p = clutchChance(card, opt, player, edge) / 100;
     return val(opt.reward, p) + val(opt.failPenalty, 1 - p);
   }
   return val(opt.effects);
 }
 
-function pickOption(card, player) {
+function pickOption(card, player, edge) {
   const n = card.options ? card.options.length : 0;
   if (!n) return 0;
   if (POLICY === 'random') return Math.floor(rnd() * n);
   let bi = 0, bs = -1e9;
-  card.options.forEach((o, i) => { const s = scoreOption(card, o, player); if (s > bs) { bs = s; bi = i; } });
+  card.options.forEach((o, i) => { const s = scoreOption(card, o, player, edge); if (s > bs) { bs = s; bi = i; } });
   return bi;
 }
 
@@ -98,7 +98,7 @@ function runCareer(position) {
       cardSeen[c.id] = (cardSeen[c.id] || 0) + 1; totalCards++;
       const n = c.options ? c.options.length : 0;
       // seeded, so the whole harness is reproducible from --seed alone
-      s = D(s, { type: 'RESOLVE_CARD', optionIndex: n ? pickOption(c, s.player) : 0 });
+      s = D(s, { type: 'RESOLVE_CARD', optionIndex: n ? pickOption(c, s.player, s.match?.edge.value) : 0 });
       s = D(s, { type: 'ADVANCE_CARD' });
     } else if (s.gamePhase === 'season_recap') {
       // Retirement policy: hang up the boots once you're a shadow of your peak

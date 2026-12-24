@@ -1,36 +1,4 @@
-import React from 'react';
-
-// Appearance presets — exported so the create screen can render pickers.
-export const SKIN_TONES = [
-  { id: 'light', label: 'בהיר', color: '#FCE4C8' },
-  { id: 'fair', label: 'בינוני', color: '#F0C8A0' },
-  { id: 'tan', label: 'שזוף', color: '#D9A074' },
-  { id: 'brown', label: 'כהה', color: '#A06A3E' },
-  { id: 'dark', label: 'שחום', color: '#6B4423' },
-];
-
-export const HAIR_STYLES = [
-  { id: 'short', label: 'קצר' },
-  { id: 'buzz', label: 'קצוץ' },
-  { id: 'curly', label: 'מתולתל' },
-  { id: 'long', label: 'ארוך' },
-  { id: 'mohawk', label: 'מוהיקן' },
-  { id: 'bald', label: 'קרח' },
-];
-
-export const HAIR_COLORS = [
-  { id: 'black', label: 'שחור', color: '#1a1a1a' },
-  { id: 'brown', label: 'חום', color: '#4a2c14' },
-  { id: 'auburn', label: 'אדמדם', color: '#7a3a1e' },
-  { id: 'blonde', label: 'בלונד', color: '#c9a04e' },
-  { id: 'gray', label: 'שיבה', color: '#9c9c9c' },
-];
-
-export const BEARD_STYLES = [
-  { id: 'none', label: 'נקי' },
-  { id: 'stubble', label: 'זקן קצר' },
-  { id: 'full', label: 'זקן מלא' },
-];
+import { HAIR_COLORS, SKIN_TONES } from './look';
 
 const DEFAULTS = { skin: 'fair', hair: 'short', hairColor: 'black', beard: 'none' };
 
@@ -52,8 +20,7 @@ function shade(hex, percent) {
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
 
-// Flat vector head: skin-tone face, customizable hair, eyes, brows, nose, mouth
-// and optional beard. Matches the jersey's flat-icon style.
+// A flat drawing of the player's face, for browsers without 3D.
 export default function PlayerFace({ appearance, size = 64, className = '' }) {
   const a = resolve(appearance);
   const skin = a.skinColor;
@@ -112,10 +79,12 @@ function HairShape({ style, hair, hairShadow, outline }) {
   const stroke = { stroke: outline, strokeWidth: '2', strokeLinejoin: 'round', fill: hair };
   switch (style) {
     case 'short':
+    case 'side':
       return <path d="M27 42 Q26 24 50 22 Q74 24 73 42 Q70 33 50 32 Q30 33 27 42 Z" {...stroke} />;
     case 'buzz':
       return <path d="M28 40 Q28 26 50 24 Q72 26 72 40 Q70 34 50 34 Q30 34 28 40 Z" {...stroke} fill={hairShadow} />;
     case 'curly':
+    case 'afro':
       return (
         <g {...stroke}>
           <circle cx="34" cy="34" r="7" />
@@ -127,6 +96,7 @@ function HairShape({ style, hair, hairShadow, outline }) {
         </g>
       );
     case 'long':
+    case 'bun':
       return <path d="M25 44 Q24 22 50 21 Q76 22 75 44 L75 62 Q72 60 70 56 Q70 34 50 32 Q30 34 30 56 Q28 60 25 62 Z" {...stroke} />;
     case 'mohawk':
       return <path d="M47 20 L53 20 L54 42 L46 42 Z" {...stroke} />;

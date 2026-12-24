@@ -229,7 +229,7 @@ export function gameReducer(state, action) {
       // buttons fade out) must not apply the effects again.
       if (state.gamePhase !== 'card' || state.cardResult) return state;
       const card = state.cardsQueue[state.cardIndex];
-      const result = { ...resolveCard(card, action.optionIndex, state.player), optionIndex: action.optionIndex };
+      const result = { ...resolveCard(card, action.optionIndex, state.player, state.match?.edge.value), optionIndex: action.optionIndex };
       const player = applyDeltasToPlayer(state.player, result.deltas);
       const settled = card.type === 'clutch' ? settleMoment(state, card, result) : null;
       let season = settled ? settled.season : state.season;
@@ -429,8 +429,8 @@ function runSeason(state) {
   // Hard stop at 22: past that, all growth must come from training allocation,
   // otherwise the age curves never force a real decision.
   let autoGrowth = 0;
-  const ageBonus = player.age <= 18 ? 1.8 : player.age <= 21 ? 1.4 : 1.1;
-  const autoThreshold = player.age <= 19 ? 6.2 : 6.5;
+  const ageBonus = player.age <= 18 ? 2.2 : player.age <= 20 ? 1.8 : player.age <= 21 ? 1.4 : 1.1;
+  const autoThreshold = player.age <= 20 ? 6.0 : 6.5;
   if (played && player.age <= 22 && finalSR >= autoThreshold) {
     const w = POSITION_WEIGHTS[player.position];
     const growthPoints = Math.round((finalSR - (autoThreshold - 0.3)) * 1.8 * ageBonus) * (state.seasonJump || 1);
