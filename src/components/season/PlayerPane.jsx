@@ -1,0 +1,48 @@
+import { POSITION_LABELS, CLUBS } from '@/game/constants';
+import { computeOVR, clubRatingBar } from '@/game/engine';
+import { Ring, Meter } from '@/components/ui/bits';
+import Shirt from '@/components/ui/Shirt';
+import Radar from '@/components/ui/Radar';
+
+// Trust levels at which the manager plays you more (see minutesFactorFor).
+const TRUST_STEPS = [[30, 'לשחק מדי פעם'], [45, 'לשחק ברוב המשחקים'], [60, 'להיות בהרכב'], [75, 'להיות בהרכב כמעט תמיד']];
+
+export default function PlayerPane({ state, preview }) {
+  const { player, currentClub, season, careerTotals } = state;
+  const ovr = computeOVR(player.abilities, player.position);
+  const trust = Math.round(player.relations.managerTrust);
+  const step = TRUST_STEPS.find(([need]) => trust < need);
+  const up = currentClub.tier > 1 ? currentClub.tier - 1 : null;
+  const bar = up && Math.round(Math.min(...CLUBS.filter((c) => c.tier === up).map(clubRatingBar)));
+  const gk = player.position === 'GK', clean = season ? season.cleanSheets : 0;
+  const goals = season ? season.goals : 0, assists = season ? season.assists : 0;
+
+  return (
+    <aside className="pane player">
+      <div className="hero">
+        <Shirt club={currentClub} name={player.name} number={player.avatar.number} size={196} />
+        <h1>{player.name}</h1>
+        <p>{POSITION_LABELS[player.position]}, גיל {player.age}{player.isCaptain ? ', קפטן' : ''}</p>
+        <div className="rings">
+          <Ring value={Math.round(ovr)} label="רמה" />
+          <Ring value={trust} label="אמון המאמן" />
+          {gk ? <Ring value={clean} max={20} label="שערים נקיים" /> : <Ring value={goals + assists} max={25} label="שערים ובישולים" />}
+        </div>
+      </div>
+      <Radar abilities={player.abilities} next={preview} />
+      <h2>הצעד הבא</h2>
+      <div className="need">
+        {step && <Meter label={`אמון כדי ${step[1]}`} value={trust} need={step[0]} />}
+        {bar && <Meter label="רמה כדי למשוך קבוצה גדולה יותר" value={Math.round(ovr)} need={bar} />}
+        <Meter label="סיכון לפציעה" value={Math.round(player.injuryRisk)} need={100} percent hint={player.injuryRisk > 35 ? 'גבוה. שווה לנוח כשיש הזדמנות.' : 'נמוך.'} />
+      </div>
+      <h2>הקריירה עד עכשיו</h2>
+      <p className="line">
+        <span><b>{careerTotals.matches + (season ? season.matches : 0)}</b> משחקים</span>
+        {gk ? <span><b>{careerTotals.cleanSheets + clean}</b> שערים נקיים</span> : <span><b>{careerTotals.goals + goals}</b> שערים</span>}
+        <span><b>{careerTotals.assists + assists}</b> בישולים</span>
+        <span><b>{careerTotals.trophies.length}</b> תארים</span>
+      </p>
+    </aside>
+  );
+}
