@@ -44,6 +44,7 @@ const initialState = {
   leagueComposition: {},
   inEurope: false,
   keyMoments: [],
+  choices: [],       // what was chosen this season and what it changed
   lastNationalTeam: null,
   seasonJump: 1,
 };
@@ -68,6 +69,9 @@ export function applyDeltasToPlayer(player, deltas) {
   }
   return next;
 }
+
+// Where the player stands now, to compare with at the end of the season.
+const standing = (player) => ({ abilities: player.abilities, trust: player.relations.managerTrust });
 
 // ---------- Playing the season ----------
 
@@ -184,7 +188,7 @@ export function gameReducer(state, action) {
         gamePhase: 'training',
         trainingPoints: 8,
         trainingAllocation: suggestAllocation(state.player, 8, club.tier),
-        seasonMeta: { ovrStart: ovr, afterCurve: ovr, ageDecline: 0, ovrAfterTraining: ovr, trainingGain: 0 },
+        seasonMeta: { ovrStart: ovr, afterCurve: ovr, ageDecline: 0, ovrAfterTraining: ovr, trainingGain: 0, before: standing(state.player) },
         leagueComposition: {},
       };
     }
@@ -220,6 +224,7 @@ export function gameReducer(state, action) {
         stops,
         cardsQueue: [],
         cardIndex: 0,
+        choices: [],
         seasonMeta: { ...state.seasonMeta, ovrAfterTraining, trainingGain: ovrAfterTraining - state.seasonMeta.afterCurve, delayed: applied },
       });
     }
@@ -288,7 +293,11 @@ export function gameReducer(state, action) {
         pendingConsequences: pending,
         flags,
         keyMoments,
-        cardResult: result,
+        choices: [...state.choices, {
+          title: card._title || card.title, label: result.label, clutch: !!settled,
+          gives: result.gives, success: result.success, deltas: result.deltas,
+        }],
+        cardResult: { ...result, before: state.player },
       };
     }
 
@@ -567,6 +576,7 @@ function runSeason(state) {
       ovrStart: seasonMeta.ovrStart, ageDecline: seasonMeta.ageDecline, trainingGain: seasonMeta.trainingGain,
       autoGrowth, trophyGain, ovrEnd,
       trustEnd: relations.managerTrust, prestigeGain,
+      before: seasonMeta.before, after: standing(updatedPlayer),
       newInjury, club: currentClub, promotionNote, relegationNote,
     },
     gamePhase: 'season_recap',
@@ -654,7 +664,7 @@ function advanceSeason(state) {
     trainingPoints: tp,
     // Opens pre-filled so the default action is one confirm tap, not 7-12 taps.
     trainingAllocation: suggestAllocation(nextPlayer, tp, club.tier),
-    seasonMeta: { ovrStart, afterCurve, ageDecline, ovrAfterTraining: afterCurve, trainingGain: 0, srText, bonusText, bonus, news: summer?.text || null },
+    seasonMeta: { ovrStart, afterCurve, ageDecline, ovrAfterTraining: afterCurve, trainingGain: 0, srText, bonusText, bonus, news: summer?.text || null, before: standing(player) },
     cardResult: null,
     flags: { ...state.flags, blocksTransfer: false, forcedTransfer: false },
   };

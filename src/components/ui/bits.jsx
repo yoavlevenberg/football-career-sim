@@ -32,6 +32,9 @@ export function Count({ value, ms = 900, from = value }) {
 export const signed = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v * 10) / 10)}`;
 export const Signed = ({ v }) => <bdi dir="ltr">{signed(v)}</bdi>;
 
+// "52 to 58", read right to left like the sentence around it.
+export const FromTo = ({ from, to }) => <b className="ft">{Math.round(from)} ← {Math.round(to)}</b>;
+
 const EFFECT_LABELS = { ...ABILITY_LABELS, managerTrust: 'אמון המאמן', injuryRisk: 'סיכון לפציעה' };
 // A higher injury risk is bad news even though the number goes up.
 const isGood = (k, v) => (k === 'injuryRisk' ? v < 0 : v > 0);
@@ -45,6 +48,22 @@ export function Effects({ effects, big }) {
         <span key={k} className={isGood(k, v) ? 'p' : 'm'} style={{ '--n': i }}><b><Signed v={v} /></b> {EFFECT_LABELS[k] || k}</span>
       ))}
     </span>
+  );
+}
+
+// The same changes with where each one started and ended.
+export function Changes({ effects, before, after }) {
+  const read = (p, k) => p.abilities[k] ?? p.relations[k] ?? p[k];
+  const list = Object.entries(effects || {}).filter(([, v]) => v);
+  if (!list.length) return null;
+  return (
+    <ul className="chg">
+      {list.map(([k, v], i) => (
+        <li key={k} className={isGood(k, v) ? 'p' : 'm'} style={{ '--n': i }}>
+          <span>{EFFECT_LABELS[k] || k}</span><FromTo from={read(before, k)} to={read(after, k)} /><b><Signed v={v} /></b>
+        </li>
+      ))}
+    </ul>
   );
 }
 

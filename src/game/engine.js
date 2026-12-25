@@ -265,10 +265,13 @@ export function rateSeason(player, club, season, minutes) {
 }
 
 // ---------- Injury check ----------
-export function injuryCheck(player) {
+export function injuryOdds(player) {
   const ageMod = player.age <= 22 ? 0.7 : player.age <= 28 ? 1.0 : player.age <= 33 ? 1.3 : 1.6;
-  const p = (player.injuryRisk / 100) * ageMod;
-  if (rnd() > p) return null;
+  return Math.min(1, (player.injuryRisk / 100) * ageMod);
+}
+
+export function injuryCheck(player) {
+  if (rnd() > injuryOdds(player)) return null;
   // severity
   const r = rnd();
   if (player.age >= 28 && r > 0.93) {

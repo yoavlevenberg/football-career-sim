@@ -16,6 +16,8 @@ export default function PlayerPane({ state, preview }) {
   const bar = up && Math.round(Math.min(...CLUBS.filter((c) => c.tier === up).map(clubRatingBar)));
   const gk = player.position === 'GK', clean = season ? season.cleanSheets : 0;
   const goals = season ? season.goals : 0, assists = season ? season.assists : 0;
+  // Once the season is over the career totals already include it.
+  const now = state.gamePhase === 'card' ? season : { matches: 0, goals: 0, assists: 0, cleanSheets: 0 };
 
   return (
     <aside className="pane player">
@@ -38,9 +40,9 @@ export default function PlayerPane({ state, preview }) {
       </div>
       <h2>הקריירה עד עכשיו</h2>
       <p className="line">
-        <span><b>{careerTotals.matches + (season ? season.matches : 0)}</b> משחקים</span>
-        {gk ? <span><b>{careerTotals.cleanSheets + clean}</b> שערים נקיים</span> : <span><b>{careerTotals.goals + goals}</b> שערים</span>}
-        <span><b>{careerTotals.assists + assists}</b> בישולים</span>
+        <span><b>{careerTotals.matches + now.matches}</b> משחקים</span>
+        {gk ? <span><b>{careerTotals.cleanSheets + now.cleanSheets}</b> שערים נקיים</span> : <span><b>{careerTotals.goals + now.goals}</b> שערים</span>}
+        <span><b>{careerTotals.assists + now.assists}</b> בישולים</span>
         <span><b>{careerTotals.trophies.length}</b> תארים</span>
       </p>
     </aside>

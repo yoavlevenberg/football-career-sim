@@ -11,7 +11,8 @@ import LeaguePane from './LeaguePane';
 import FixtureStrip from './FixtureStrip';
 import Training from './Training';
 import { CardChoice, CardResult, Stretch, useAim } from './CardPanel';
-import { NationalTeam, Recap, Transfer } from './Between';
+import { NationalTeam, Transfer } from './Between';
+import Recap from './Recap';
 import { playMoment } from './playMoment';
 
 // Shirt numbers 0-10 in the scene's formation, by [home side, away side].
@@ -102,8 +103,8 @@ export default function SeasonScreen({ state, dispatch }) {
     panel = <><p className="say big" aria-live="polite">{live.say}</p><div className="acts"><button type="button" className="ghost" onClick={() => { skip.current = true; }}>דלג</button></div></>;
   } else if (card) {
     panel = cardResult
-      ? <CardResult card={card} result={cardResult} match={card.type === 'clutch' ? match : null} cupName={cupName} onNext={() => send({ type: 'ADVANCE_CARD' })} />
-      : <CardChoice card={card} player={player} edge={match?.edge} aim={aim} onChoose={(i) => send({ type: 'RESOLVE_CARD', optionIndex: i })} />;
+      ? <CardResult card={card} result={cardResult} player={player} match={card.type === 'clutch' ? match : null} cupName={cupName} onNext={() => send({ type: 'ADVANCE_CARD' })} />
+      : <CardChoice card={card} player={player} match={match} aim={aim} onChoose={(i) => send({ type: 'RESOLVE_CARD', optionIndex: i })} />;
   } else if (view.gamePhase === 'training') panel = <Training state={view} dispatch={dispatch} onPreview={setPreview} />;
   else if (view.gamePhase === 'season_recap') panel = <Recap state={view} dispatch={send} />;
   else if (view.gamePhase === 'transfer') panel = <Transfer state={view} dispatch={send} />;
