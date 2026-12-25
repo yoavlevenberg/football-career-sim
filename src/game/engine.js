@@ -5,7 +5,7 @@ import {
 } from './constants.js';
 import { CARDS } from './cards.js';
 import { pickStar } from './teamStars.js';
-import { MOMENTS, KEEPER_MOMENTS, PRESEASON_CARDS } from './moments.js';
+import { BODY_MOMENTS, MOMENTS, KEEPER_MOMENTS, PRESEASON_CARDS } from './moments.js';
 
 // ---------- OVR ----------
 export function computeOVR(abilities, position) {
@@ -56,8 +56,38 @@ export function rollTalent(position) {
 
 export const DEFAULT_AVATAR = { number: 10, face: 1, skin: 'fair', hair: 'short', hairColor: 'brown', beard: 'none', height: 180, weight: 75 };
 
-export function createPlayer(name, position, preRolledAbilities, avatar) {
-  const abilities = preRolledAbilities || rollStartingAbilities(position);
+// What the body gives and takes, against the ordinary one above. Every gain has an equal
+// price, so no body is best everywhere: a tall centre-back gains, a tall winger loses.
+const bmi = ({ height, weight }) => weight / (height / 100) ** 2;
+const build = (avatar) => ({ tall: (avatar.height - DEFAULT_AVATAR.height) / 10, heavy: (bmi(avatar) - bmi(DEFAULT_AVATAR)) / 3 });
+
+export function bodyEffects(avatar) {
+  const { tall, heavy } = build(avatar);
+  const raw = {
+    physical: 1.5 * tall + 2 * heavy, defending: tall, shooting: heavy,
+    dribbling: -1.5 * tall - heavy, pace: -tall - 2 * heavy,
+  };
+  return Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Math.round(v)]).filter(([, v]) => v));
+}
+
+// How much the body moves the odds in each kind of situation, up to 10 either way.
+export function bodyOdds(avatar) {
+  const { tall, heavy } = build(avatar);
+  return BODY_MOMENTS.map((m) => ({ ...m, value: Math.round(clamp(m.tall * tall + m.heavy * heavy, -10, 10)) }));
+}
+export const bodyEdge = (card, avatar) => bodyOdds(avatar).find((m) => m.cards.includes(card.id));
+
+export function withBody(abilities, avatar) {
+  const out = { ...abilities };
+  for (const [k, v] of Object.entries(bodyEffects(avatar))) out[k] = clamp(out[k] + v, 15, 95);
+  return out;
+}
+
+export function createPlayer(name, position, preRolledAbilities, avatar = DEFAULT_AVATAR) {
+  const abilities = withBody(preRolledAbilities || rollStartingAbilities(position), avatar);
+  // The same body also makes those abilities a little quicker or slower to develop.
+  const talent = rollTalent(position);
+  for (const [k, v] of Object.entries(bodyEffects(avatar))) talent[k] *= 1 + v * 0.012;
   const ovr = computeOVR(abilities, position);
   return {
     name: name || 'שחקן',
@@ -70,8 +100,8 @@ export function createPlayer(name, position, preRolledAbilities, avatar) {
     peakOvr: ovr,
     prestige: 10,
     isCaptain: false,
-    talent: rollTalent(position),
-    avatar: avatar || { ...DEFAULT_AVATAR },
+    talent,
+    avatar: { ...avatar },
   };
 }
 
@@ -490,7 +520,7 @@ export const MAX_CHANCE = 95;
 export function clutchChance(card, option, player, edge = 0) {
   const ab = player.abilities[card.relevantAbility];
   if (card.pen) return penaltyOdds(card.pen, card.options.indexOf(option), ab, edge);
-  return clamp(card.baseChance + (ab - 60) + (option?.modifier || 0) + edge, MIN_CHANCE, MAX_CHANCE);
+  return clamp(card.baseChance + (ab - 60) + (option?.modifier || 0) + edge + (bodyEdge(card, player.avatar)?.value || 0), MIN_CHANCE, MAX_CHANCE);
 }
 
 // How the match itself moves the odds: a point for every point between the clubs,
@@ -653,6 +683,13 @@ export function planStops(rounds, outUntil, dueCount) {
 }
 
 export const RECENT_CARDS = 34;
+// Match moments lean towards what the position is about: a winger runs more, a
+// centre-back defends more. Everything the position can meet still comes up.
+function likely(cards, position) {
+  const weight = (c) => (c.type === 'clutch' ? 0.12 + POSITION_WEIGHTS[position][c.relevantAbility] : 1);
+  let r = rnd() * cards.reduce((s, c) => s + weight(c), 0);
+  return cards.find((c) => (r -= weight(c)) <= 0) || cards[0];
+}
 export function pickCard(kind, player, club, recentIds, isPreseason) {
   const hasStar = !!pickStar(club.name);
   const pool = eligibleCards(player.age, player.position, player).filter((c) => (
@@ -661,7 +698,7 @@ export function pickCard(kind, player, club, recentIds, isPreseason) {
   if (!pool.length) return null;
   const fresh = pool.filter((c) => !recentIds.includes(c.id));
   // Everything seen lately: take the one seen longest ago.
-  const card = fresh.length ? fresh[randInt(0, fresh.length - 1)]
+  const card = fresh.length ? likely(fresh, player.position)
     : [...pool].sort((a, b) => recentIds.indexOf(b.id) - recentIds.indexOf(a.id))[0];
   return dealCard(card, player, club);
 }

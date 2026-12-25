@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ABILITY_LABELS } from '@/game/constants';
+import { ABILITY_LABELS, POSITION_WEIGHTS } from '@/game/constants';
 
 export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -71,6 +71,12 @@ const initials = (name) => {
   const w = name.replace(/['"׳״.]/g, '').trim().split(/\s+/);
   return w.length === 1 ? w[0].slice(0, 2) : w[0][0] + w[1][0];
 };
+
+// What the position is judged by, most important first.
+export function Matters({ position }) {
+  const top = Object.entries(POSITION_WEIGHTS[position]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  return <p className="note mid">הכי חשוב לרמה בעמדה שלך: {top.map(([k, w]) => `${ABILITY_LABELS[k]} ${Math.round(w * 100)}%`).join(', ')}.</p>;
+}
 
 export function Crest({ club, size = 26 }) {
   const [failed, setFailed] = useState(null);

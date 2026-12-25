@@ -38,7 +38,22 @@ export const MOMENTS = {
   gk_free_kick:          { at: 77, lead: 'any',    gives: ['stop', 'stop', 'stop'] },
   gk_quick_throw:        { at: 83, lead: 'draw',   gives: ['assist', 'assist', 'keep'] },
   gk_long_shot:          { at: 68, lead: 'any',    gives: ['stop', 'stop'] },
+  set_piece_header:      { at: 68, lead: 'any',    gives: ['goal', 'assist', 'keep'] },
+  offside_trap:          { at: 79, lead: 'any',    gives: ['stop', 'stop'] },
+  build_from_back:       { at: 63, lead: 'any',    gives: ['assist', 'assist', 'keep'] },
+  overlap_run:           { at: 72, lead: 'any',    gives: ['assist', 'goal', 'keep'] },
+  stop_counter:          { at: 77, lead: 'any',    gives: ['stop', 'stop'] },
 };
+
+// Where the body itself helps or gets in the way, beyond the abilities. `tall` is the
+// change in odds for every 10 cm above the ordinary height, `heavy` for every 3 BMI points.
+export const BODY_MOMENTS = [
+  { label: 'נגיחות וכדורי גובה', tall: 4, heavy: 1, cards: ['aerial_duel', 'extra_time_header', 'cross_header', 'set_piece_header', 'gk_cross'] },
+  { label: 'ריצות וספרינטים', tall: 0, heavy: -3, cards: ['sprint_chase', 'through_ball_run', 'counter_attack', 'press_intercept', 'overlap_run'] },
+  { label: 'דריבל באחד על אחד', tall: -2, heavy: -1.5, cards: ['one_on_one_final', 'teammate_through'] },
+  { label: 'בעיטות מרחוק', tall: 0, heavy: 2, cards: ['long_shot_opportunity', 'free_kick_derby', 'wall_free_kick'] },
+  { label: 'הצלות של שוער', tall: 3, heavy: -1.5, keeper: true, cards: ['gk_long_shot', 'gk_free_kick', 'penalty_save_gk', 'goalkeeper_1v1'] },
+];
 
 // Cards that only make sense for one side of the keeper/outfield split.
 export const KEEPER_MOMENTS = new Set(['penalty_save_gk', 'goalkeeper_1v1', 'gk_cross', 'gk_free_kick', 'gk_quick_throw', 'gk_long_shot']);

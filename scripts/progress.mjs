@@ -1,5 +1,5 @@
 // How fast players develop, over 500 careers, for comparing before and after a change.
-//   node scripts/progress.mjs [careers] [careless|smart]
+//   node scripts/progress.mjs [careers] [careless|smart] [height weight] [position]
 // careless: random decisions and transfers. smart: weighs every option and moves up when it can.
 import { gameReducer as D, initialState } from '../src/game/reducer.js';
 import { POSITIONS, POSITION_WEIGHTS, setSeed, rnd } from '../src/game/constants.js';
@@ -19,11 +19,14 @@ function choose(s) {
   return worth.indexOf(Math.max(...worth));
 }
 
+const BODY = process.argv[5] && { height: Number(process.argv[4]), weight: Number(process.argv[5]) };
+const ONLY = process.argv[6];
+
 setSeed(2026);
 const at = {}, peaks = [];
 for (let n = 0; n < RUNS; n++) {
-  const position = POSITIONS[n % POSITIONS.length];
-  let s = D(initialState, { type: 'CREATE_PLAYER', name: 'T', position });
+  const position = ONLY || POSITIONS[n % POSITIONS.length];
+  let s = D(initialState, { type: 'CREATE_PLAYER', name: 'T', position, avatar: BODY || undefined });
   s = D(s, { type: 'CHOOSE_CLUB', club: s.draftClubs[0] });
   const ovr = () => computeOVR(s.player.abilities, position);
   for (let g = 0; s.gamePhase !== 'retired' && g < 600; g++) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ABILITY_LABELS } from '@/game/constants';
-import { clutchChance, momentGrowth, riskOf, READS_KEEPER_AT } from '@/game/engine';
+import { bodyEdge, clutchChance, momentGrowth, riskOf, READS_KEEPER_AT } from '@/game/engine';
 import { inThe } from '@/game/league';
 import { MOMENTS, PENALTY_SPOTS } from '@/game/moments';
 import { Changes, Effects } from '@/components/ui/bits';
@@ -62,8 +62,8 @@ export function Stretch({ stretch, delayed }) {
 const TYPE = { tradeoff: 'אימונים ושגרה', dilemma: 'מחוץ למגרש', consequence: 'החלטה ישנה חוזרת אליך' };
 
 export function CardChoice({ card, player, match, onChoose, aim }) {
-  const edge = match?.edge;
   const clutch = card.type === 'clutch';
+  const edge = match?.edge, own = clutch && bodyEdge(card, player.avatar);
   const title = card._title || card.title, text = card._text || card.text;
   const head = (
     <>
@@ -72,6 +72,7 @@ export function CardChoice({ card, player, match, onChoose, aim }) {
       <p className="say">{text}</p>
       {clutch && <p className="skill">קובעת כאן: <b>{ABILITY_LABELS[card.relevantAbility]} {Math.round(player.abilities[card.relevantAbility])}</b></p>}
       {clutch && <Edge edge={edge} />}
+      {own?.value ? <Edge edge={{ label: `מבנה הגוף שלך: ${own.label}`, value: own.value }} /> : null}
     </>
   );
   if (card.type === 'consequence') {

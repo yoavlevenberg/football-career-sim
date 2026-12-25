@@ -1,6 +1,6 @@
 import { POSITION_LABELS, CLUBS } from '@/game/constants';
 import { computeOVR, clubRatingBar } from '@/game/engine';
-import { Ring, Meter } from '@/components/ui/bits';
+import { Matters, Ring, Meter } from '@/components/ui/bits';
 import Shirt from '@/components/ui/Shirt';
 import Radar from '@/components/ui/Radar';
 
@@ -32,6 +32,7 @@ export default function PlayerPane({ state, preview }) {
         </div>
       </div>
       <Radar abilities={player.abilities} next={preview} />
+      <Matters position={player.position} />
       <h2>הצעד הבא</h2>
       <div className="need">
         {step && <Meter label={`אמון כדי ${step[1]}`} value={trust} need={step[0]} />}

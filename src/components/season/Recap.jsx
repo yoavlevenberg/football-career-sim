@@ -1,7 +1,5 @@
-import { useEffect } from 'react';
-import confetti from 'canvas-confetti';
 import { ABILITY_KEYS, ABILITY_LABELS } from '@/game/constants';
-import { Count, Effects, FromTo, Signed, calm } from '@/components/ui/bits';
+import { Count, Effects, FromTo, Signed } from '@/components/ui/bits';
 import { Cup } from '@/components/ui/icons';
 
 const INJURY = { minor: 'פציעה קלה. תפספס את תחילת העונה הבאה.', major: 'פציעה קשה. תפספס יותר מחצי מהעונה הבאה, והמהירות והפיזיות ירדו ב־3.', career: 'הפציעה הזאת סיימה את הקריירה.' };
@@ -22,10 +20,6 @@ const outcome = (c) => (!c.clutch ? null : c.gives === 'keep' ? 'בחירה בט
 
 export default function Recap({ state, dispatch }) {
   const { player, lastSeason: s, flags, transferOffers, seasonLog, choices } = state;
-  useEffect(() => {
-    if (!s.trophies.length || calm()) return;
-    confetti({ particleCount: 160, spread: 100, origin: { y: 0.55 }, disableForReducedMotion: true });
-  }, [s]);
   const gk = player.position === 'GK';
   const { before, after } = s;
   const sources = [['אימונים', s.trainingGain], ['משחקים והחלטות', s.ovrEnd - s.ovrStart - s.ageDecline - s.trainingGain], ['גיל', s.ageDecline]].filter(([, v]) => Math.abs(v) >= 0.05);

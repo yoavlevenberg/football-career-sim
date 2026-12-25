@@ -117,6 +117,7 @@ export const CARDS = [
   },
   {
     id: 'free_kick_derby', type: 'clutch', minAge: 18, maxAge: 40, icon: '🎯',
+    positions: ['ST', 'RW', 'LW', 'CAM', 'CM', 'CDM', 'RB', 'LB'],
     title: 'עבירה בקצה הרחבה', relevantAbility: 'shooting', baseChance: 38,
     text: 'דקה 78, אתם בפיגור, עבירה במרחק 22 מטר. הקפטן מסתכל עליך.',
     options: [
@@ -127,6 +128,7 @@ export const CARDS = [
   },
   {
     id: 'one_on_one_final', type: 'clutch', minAge: 19, maxAge: 40, icon: '🤸',
+    positions: ['ST', 'RW', 'LW', 'CAM', 'CM', 'RB', 'LB'],
     title: 'אחד על אחד', relevantAbility: 'dribbling', baseChance: 46,
     text: 'דקה 84. המגן האחרון מולך והשוער יצא.',
     options: [
@@ -157,6 +159,7 @@ export const CARDS = [
   },
   {
     id: 'aerial_duel', type: 'clutch', minAge: 17, maxAge: 40, icon: '🪽',
+    positions: ['CB', 'CDM', 'CM', 'ST'],
     title: 'קרן בדקה 90', relevantAbility: 'physical', baseChance: 44,
     text: 'קרן אחרונה, גם אתה עולה לרחבה.',
     options: [
@@ -166,11 +169,62 @@ export const CARDS = [
   },
   {
     id: 'sprint_chase', type: 'clutch', minAge: 16, maxAge: 33, icon: '💨',
+    positions: ['ST', 'RW', 'LW', 'RB', 'LB'],
     title: 'מרדף על הכדור', relevantAbility: 'pace', baseChance: 50,
     text: 'הכדור מתגלגל לקו והמגן שלהם מקדים אותך בשני מטר.',
     options: [
       { emoji: '🏃', label: 'ללחוץ ולרדוף עד הסוף', modifier: -10, reward: { managerTrust: 12 }, failPenalty: { injuryRisk: 14, managerTrust: -4 } },
       { emoji: '🚶', label: 'לוותר ולחזור למקום', modifier: 60, reward: {}, failPenalty: { managerTrust: -10 } },
+    ],
+  },
+
+  // ---------------- CLUTCH: defenders and holding midfielders ----------------
+  {
+    id: 'set_piece_header', type: 'clutch', minAge: 17, maxAge: 40, icon: '🪽', positions: ['CB', 'CDM'],
+    title: 'כדור חופשי מהאגף', relevantAbility: 'physical', baseChance: 42,
+    text: 'דקה 68. עליתם מההגנה בשביל הכדור הזה, וההרמה בדרך אליך.',
+    options: [
+      { emoji: '💥', label: 'לנגוח חזק לשער', modifier: -8, reward: { managerTrust: 11 }, failPenalty: { managerTrust: -5 } },
+      { emoji: '🎯', label: 'להוריד בראש לחבר', modifier: 8, reward: { managerTrust: 7 }, failPenalty: { managerTrust: -4 } },
+      { emoji: '🛡️', label: 'להישאר מאחור ולשמור', modifier: 45, reward: { managerTrust: 2 }, failPenalty: { managerTrust: -3 } },
+    ],
+  },
+  {
+    id: 'offside_trap', type: 'clutch', minAge: 17, maxAge: 40, icon: '🚩', positions: ['CB', 'RB', 'LB'],
+    title: 'קו ההגנה', relevantAbility: 'defending', baseChance: 50,
+    text: 'דקה 79. הקשר שלהם מרים ראש, והחלוץ מתחיל לרוץ מאחוריך.',
+    options: [
+      { emoji: '🚩', label: 'לעלות קדימה לנבדל', modifier: -12, reward: { managerTrust: 13 }, failPenalty: { managerTrust: -11 } },
+      { emoji: '🏃', label: 'לרוץ איתו ולכסות', modifier: 6, reward: { managerTrust: 7 }, failPenalty: { managerTrust: -7 } },
+    ],
+  },
+  {
+    id: 'build_from_back', type: 'clutch', minAge: 17, maxAge: 40, icon: '📐', positions: ['CB', 'CDM'],
+    title: 'לצאת מהלחץ', relevantAbility: 'passing', baseChance: 46,
+    text: 'דקה 63. שני חלוצים לוחצים אותך, ומאחוריהם יש מגרש פתוח.',
+    options: [
+      { emoji: '🎯', label: 'מסירה ארוכה מעל הלחץ', modifier: -10, reward: { managerTrust: 11 }, failPenalty: { managerTrust: -6 } },
+      { emoji: '📐', label: 'לשבור קו במסירה קצרה', modifier: 2, reward: { managerTrust: 8 }, failPenalty: { managerTrust: -6 } },
+      { emoji: '🧤', label: 'להחזיר לשוער', modifier: 45, reward: { managerTrust: 2 }, failPenalty: { managerTrust: -4 } },
+    ],
+  },
+  {
+    id: 'overlap_run', type: 'clutch', minAge: 17, maxAge: 36, icon: '💨', positions: ['RB', 'LB'],
+    title: 'עלייה באגף', relevantAbility: 'pace', baseChance: 48,
+    text: 'דקה 72. הכנף משך אליו את המגן, וכל האגף פתוח בשבילך.',
+    options: [
+      { emoji: '⚡', label: 'לרוץ עד הקו ולהרים', modifier: -6, reward: { managerTrust: 10 }, failPenalty: { managerTrust: -6 } },
+      { emoji: '🚀', label: 'לחתוך פנימה ולבעוט', modifier: -16, reward: { managerTrust: 13 }, failPenalty: { managerTrust: -7 } },
+      { emoji: '🛡️', label: 'להישאר ולשמור על האגף', modifier: 45, reward: { managerTrust: 2 }, failPenalty: { managerTrust: -3 } },
+    ],
+  },
+  {
+    id: 'stop_counter', type: 'clutch', minAge: 17, maxAge: 40, icon: '🛡️', positions: ['CDM', 'CM'],
+    title: 'לעצור מתפרצת', relevantAbility: 'defending', baseChance: 50,
+    text: 'דקה 77. איבדתם כדור במרכז, ואתה האחרון לפני ההגנה.',
+    options: [
+      { emoji: '🦵', label: 'להיכנס חזק לכדור', modifier: -12, reward: { managerTrust: 13 }, failPenalty: { managerTrust: -10, injuryRisk: 6 } },
+      { emoji: '🧭', label: 'לסגור את נתיב המסירה', modifier: 6, reward: { managerTrust: 8 }, failPenalty: { managerTrust: -7 } },
     ],
   },
 
@@ -190,6 +244,7 @@ export const CARDS = [
   },
   {
     id: 'teammate_through', type: 'clutch', minAge: 17, maxAge: 40, icon: '🎯', teammate: true,
+    positions: ['ST', 'RW', 'LW', 'CAM', 'CM'],
     title: '{star} שם אותך', relevantAbility: 'dribbling', baseChance: 48,
     text: '{star} שלח אותך לבד מול השוער במסירה עמוקה. אתה בדרך לשער.',
     options: [
@@ -340,6 +395,7 @@ export const CARDS = [
   // ---------------- MORE CLUTCH ----------------
   {
     id: 'extra_time_header', type: 'clutch', minAge: 17, maxAge: 38, icon: '🪽',
+    positions: ['ST', 'RW', 'LW', 'CAM', 'CM'],
     title: 'כדור אחרון לרחבה', relevantAbility: 'physical', baseChance: 42,
     text: 'דקה 87. כדור חופשי נכנס לרחבה ואתה לבד מול השוער.',
     options: [
@@ -349,6 +405,7 @@ export const CARDS = [
   },
   {
     id: 'long_shot_opportunity', type: 'clutch', minAge: 18, maxAge: 35, icon: '🚀',
+    positions: ['ST', 'RW', 'LW', 'CAM', 'CM', 'CDM', 'RB', 'LB'],
     title: 'מרחק 25 מטר', relevantAbility: 'shooting', baseChance: 35,
     text: 'אתה לבד מול השוער מ-25 מטר, אבל יש לך מגן שמכסה את הזווית.',
     options: [
@@ -391,6 +448,7 @@ export const CARDS = [
   },
   {
     id: 'second_yellow', type: 'clutch', minAge: 18, maxAge: 36, icon: '🟨',
+    positions: ['CB', 'CDM', 'RB', 'LB', 'CM'],
     title: 'כרטיס צהוב שני', relevantAbility: 'defending', baseChance: 40,
     text: 'דקה 75, יש לך כרטיס צהוב. החלוץ מנסה לעבור אותך שוב.',
     options: [
@@ -649,6 +707,7 @@ export const CARDS = [
   },
   {
     id: 'wall_free_kick', type: 'clutch', minAge: 18, maxAge: 38, icon: '🧱',
+    positions: ['ST', 'RW', 'LW', 'CAM', 'CM', 'CDM', 'RB', 'LB'],
     title: 'חומה ושוער', relevantAbility: 'shooting', baseChance: 36,
     text: 'כדור חופשי 28 מטר. חומה של 5 שחקנים ושוער שמכסה טוב.',
     options: [
@@ -670,6 +729,7 @@ export const CARDS = [
   },
   {
     id: 'cross_header', type: 'clutch', minAge: 17, maxAge: 36, icon: '🪽',
+    positions: ['ST', 'RW', 'LW', 'CAM', 'CM'],
     title: 'כדור עומק לרחבה', relevantAbility: 'physical', baseChance: 40,
     text: 'דקה 80, המגן עולה בכדור עומק לרחבה. אתה לבד מול הבלם בגובה.',
     options: [
@@ -702,6 +762,7 @@ export const CARDS = [
   },
   {
     id: 'rebound_chance', type: 'clutch', minAge: 16, maxAge: 38, icon: '💥',
+    positions: ['ST', 'RW', 'LW', 'CAM', 'CM', 'CDM', 'CB'],
     title: 'כדור חוזר', relevantAbility: 'shooting', baseChance: 55,
     text: 'הבעיטה הראשונה נהדפה. הכדור נוחת לידך, השוער על הדשא.',
     options: [
@@ -745,6 +806,7 @@ export const CARDS = [
   },
   {
     id: 'volley_chance', type: 'clutch', minAge: 18, maxAge: 35, icon: '🚀',
+    positions: ['ST', 'RW', 'LW', 'CAM', 'CM'],
     title: 'כדור נשלח לרחבה', relevantAbility: 'shooting', baseChance: 28,
     text: 'דקה 82, הגבהה נכנסת. אתה במרחק נגיחה, הכדור באוויר.',
     options: [

@@ -13,7 +13,9 @@ import Training from './Training';
 import { CardChoice, CardResult, Stretch, useAim } from './CardPanel';
 import { NationalTeam, Transfer } from './Between';
 import Recap from './Recap';
+import Ceremony from './Ceremony';
 import { playMoment } from './playMoment';
+import { preload } from '@/components/player/paint';
 
 // Shirt numbers 0-10 in the scene's formation, by [home side, away side].
 const SLOT = { GK: [0, 0], CB: [2, 2], CDM: [6, 6], CM: [5, 5], CAM: [7, 7], ST: [9, 9], RB: [1, 4], LB: [4, 1], RW: [8, 10], LW: [10, 8] };
@@ -33,6 +35,7 @@ function dress({ player, currentClub }, { club: opp, home }) {
   const skin = skinColor(avatar);
   return {
     key: [currentClub.name, opp.name, home].join('|'),
+    avatar, shirt: home ? currentClub.color : away,
     home: colors[0], away, side, slot: SLOT[player.position][side],
     kit: currentClub.color, hi: kit.hi, on: luminance(currentClub.color) > 0.42 ? '#0b1522' : '#ffffff',
     name: player.name, number: avatar.number, skin,
@@ -48,9 +51,11 @@ export default function SeasonScreen({ state, dispatch }) {
   const [live, setLive] = useState(null);
   const [preview, setPreview] = useState(null);
   const [tab, setTab] = useState('match');
+  const [cheered, setCheered] = useState(0); // the season whose trophies were already lifted
   const stage = useRef(null), skip = useRef(false);
   const busy = view !== state;
 
+  const { season, match, cardResult, player } = view;
   const card = view.gamePhase === 'card' ? view.cardsQueue[view.cardIndex] : null;
   const [aim, setAim] = useAim(card);
   const opp = opponentOf(view);
@@ -86,12 +91,13 @@ export default function SeasonScreen({ state, dispatch }) {
     return () => { gone = true; };
   }, [state]);
 
+  useEffect(() => { preload(player.avatar); }, []);
+
   // Each new situation starts at the top, on the match tab.
   const step = `${view.gamePhase}${view.seasonLog.length}-${view.cardIndex}`;
   useEffect(() => { setTab('match'); window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); }, [step]);
 
   const send = (action) => { if (!busy) dispatch(action); };
-  const { season, match, cardResult, player } = view;
   const score = live?.score || match;
   const penalty = live ? live.penalty : card?.pen && !cardResult
     ? { seen: card.pen.seen, aim, pay: card.options.map((o) => o.reward.managerTrust), chance: card.options.map((o) => Math.round(clutchChance(card, o, player, match.edge.value))) }
@@ -148,6 +154,9 @@ export default function SeasonScreen({ state, dispatch }) {
         </section>
         <LeaguePane state={view} />
       </div>
+      {view.gamePhase === 'season_recap' && view.lastSeason.trophies.length > 0 && cheered !== view.seasonLog.length && (
+        <Ceremony player={player} club={view.lastSeason.club} trophies={view.lastSeason.trophies} onDone={() => setCheered(view.seasonLog.length)} />
+      )}
       <nav className="nav"><Seg label="מסך" value={tab} onChange={setTab} options={[['match', 'משחק'], ['table', 'טבלה'], ['player', 'השחקן']]} /></nav>
     </div>
   );

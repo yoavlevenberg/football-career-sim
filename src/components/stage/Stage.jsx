@@ -1,11 +1,12 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { PENALTY_SPOTS } from '@/game/moments';
 import { calm } from '@/components/ui/bits';
+import Player from '@/components/player/Player';
 
 // The pitch. It stays mounted for the whole season so the 3D scene loads once.
 //   setup    who plays, in which colours; a new setup.key re-dresses the scene
 //   penalty  { seen, aim, covered, pay } while the player is choosing a corner
-//   banner   { text, sub, ours } over the picture
+//   banner   { text, sub, ours, pose } over the picture; a pose brings the player close up
 // Without WebGL a flat pitch is shown and every ref method does nothing, so the
 // game plays on.
 const Stage = forwardRef(function Stage({ setup, tall, penalty, onAim, banner }, ref) {
@@ -82,10 +83,13 @@ const Stage = forwardRef(function Stage({ setup, tall, penalty, onAim, banner },
         </div>
       )}
       {banner && (
+        <>
+        {banner.pose && <div className={`close-up ${banner.pose}`} key={banner.pose}><Player avatar={setup.avatar} color={setup.shirt} pose={banner.pose} /></div>}
         <div className={`goalb ${banner.ours ? '' : 'them'}`} key={banner.text}>
           <strong aria-label={banner.text}>{[...banner.text].map((c, i) => <span key={i} style={{ '--n': i }}>{c === ' ' ? ' ' : c}</span>)}</strong>
           <em>{banner.sub}</em>
         </div>
+        </>
       )}
       <div className="cut" ref={cutter} />
     </div>

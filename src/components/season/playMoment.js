@@ -8,9 +8,15 @@ export async function playMoment({ stage, wait, show, result, before, final, sid
   const them = 1 - side;
   const score = { us: before.us, them: before.them };
   const celebrate = async (ours, text, sub, ms) => {
-    show({ score: { us: final.us, them: final.them }, say: sub, banner: { text, sub, ours }, pop: ours ? 'us' : 'them', penalty: penalty ? { ...penalty, hide: true } : null });
+    show({ score: { us: final.us, them: final.them }, say: sub, banner: { text, sub, ours, pose: ours ? 'joy' : 'sad' }, pop: ours ? 'us' : 'them', penalty: penalty ? { ...penalty, hide: true } : null });
     stage.goal(ours ? side : them, ours);
     await wait(ms);
+    show({ banner: null });
+  };
+
+  const regret = async (sub) => {
+    show({ say: sub, banner: { text: 'החמצה', sub, ours: false, pose: 'sad' }, penalty: penalty ? { ...penalty, hide: true } : null });
+    await wait(2000);
     show({ banner: null });
   };
 
@@ -23,26 +29,27 @@ export async function playMoment({ stage, wait, show, result, before, final, sid
     show({ say: said, penalty: { ...penalty, covered }, score: result.success ? { us: final.us, them: final.them } : score, pop: result.success ? 'us' : null });
     await wait(1500);
     if (result.success) await celebrate(true, 'גול!', `${name} כובש מהנקודה`, 3000);
+    else await regret(said);
   } else if (result.gives === 'goal') {
     const how = result.success ? 'goal' : pick(['save', 'save', 'wide']);
     show({ score, say: `${name} מול השער…` });
     stage.attack(side, 'me', how);
     await wait(1700);
     if (result.success) await celebrate(true, 'גול!', `${name} כובש!`, 3000);
-    else { show({ say: pick(FAIL_SHOT[how]) }); await wait(1300); }
+    else { const said = pick(FAIL_SHOT[how]); show({ say: said }); await wait(700); await regret(said); }
   } else if (result.gives === 'assist') {
     show({ score, say: `${name} מוסר…` });
     stage.attack(side, 'assist', result.success ? 'goal' : 'save');
     await wait(1700);
     if (result.success) await celebrate(true, 'גול!', `בישול של ${name}`, 3000);
-    else { show({ say: 'השוער הגיע ראשון.' }); await wait(1300); }
+    else { show({ say: 'השוער הגיע ראשון.' }); await wait(700); await regret('השוער הגיע ראשון.'); }
   } else if (result.gives === 'stop') {
     show({ score, say: `התקפה של ${rival}…` });
     stage.attack(them, 'rival', result.success ? (isKeeper ? 'save' : 'block') : 'goal');
     await wait(1700);
     if (result.success) {
-      show({ say: `${name} מציל!`, banner: { text: 'הצלה!', sub: `${name} שומר על התוצאה`, ours: true } });
-      await wait(2000);
+      show({ say: `${name} מציל!`, banner: { text: 'הצלה!', sub: `${name} שומר על התוצאה`, ours: true, pose: 'joy' } });
+      await wait(2400);
       show({ banner: null });
     } else await celebrate(false, 'ספגתם', rival, 2000);
   } else {
