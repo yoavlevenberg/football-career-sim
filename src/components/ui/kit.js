@@ -43,3 +43,9 @@ const near = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i])) < 0.5;
 
 // The away side changes when the shirts would clash.
 export const awayShirt = (home, away) => (near(home, away) ? (near(home, '#f1f4f8') ? '#1d2c46' : '#f1f4f8') : away);
+
+// What the player wears at home: the shirt's colour and, for a striped one, its second colour.
+export const homeShirt = (club) => {
+  const [color, stripe] = club.kitPattern?.colors || [club.color];
+  return { color, stripe };
+};

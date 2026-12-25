@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import Lifter from '@/components/player/Lifter';
+import { homeShirt } from '@/components/ui/kit';
 import Trophy from '@/components/ui/Trophy';
 import { calm } from '@/components/ui/bits';
 
@@ -25,15 +26,19 @@ export default function Ceremony({ player, club, trophies, onDone }) {
     const timers = [700, 1100, 1500, 2100, 2800, 3600].map((ms, i) => setTimeout(() => {
       fire({ particleCount: 70, spread: 75, startVelocity: 48, colors, angle: i % 2 ? 120 : 60, origin: { x: i % 2 ? 1 : 0, y: 0.75 } });
     }, ms));
-    return () => { timers.forEach(clearTimeout); fire.reset(); dialog.close(); };
+    // Gold paper drifting down in front of everything.
+    const rain = setInterval(() => {
+      fire({ particleCount: 2, startVelocity: 4, spread: 160, angle: 270, ticks: 320, gravity: 0.55, drift: Math.random() - 0.5, scalar: 1.1 + Math.random() * 0.9, shapes: ['square'], colors: ['#ffd25a', '#e2a11b', '#fff1b5'], origin: { x: Math.random(), y: -0.05 } });
+    }, 130);
+    return () => { clearInterval(rain); timers.forEach(clearTimeout); fire.reset(); dialog.close(); };
   }, []);
   const title = titleOf(trophies);
   // He lifts the biggest one; the others wait beside the title.
   const [best, ...rest] = trophies.map((t) => KIND[t] || 'cup').sort((a, b) => RANK.indexOf(a) - RANK.indexOf(b));
   return (
     <dialog ref={box} className="fest" aria-label={title} onCancel={(e) => { e.preventDefault(); onDone(); }}>
-      <div className="rays" />
-      <div className="hero-shot"><Lifter avatar={player.avatar} color={club.color} kind={best} /></div>
+      <img className="ground" src={`${import.meta.env.BASE_URL}scenes/stadium.webp`} alt="" />
+      <div className="hero-shot"><Lifter avatar={player.avatar} {...homeShirt(club)} kind={best} /></div>
       <div className="fest-text">
         {rest.length > 0 && <div className="others">{rest.map((kind, i) => <Trophy key={i} kind={kind} />)}</div>}
         <h2>{title}</h2>

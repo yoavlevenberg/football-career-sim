@@ -7,9 +7,10 @@ import Player from '@/components/player/Player';
 //   setup    who plays, in which colours; a new setup.key re-dresses the scene
 //   penalty  { seen, aim, covered, pay } while the player is choosing a corner
 //   banner   { text, sub, ours, pose } over the picture; a pose brings the player close up
+//   children what covers the pitch between matches
 // Without WebGL a flat pitch is shown and every ref method does nothing, so the
 // game plays on.
-const Stage = forwardRef(function Stage({ setup, tall, penalty, onAim, banner }, ref) {
+const Stage = forwardRef(function Stage({ setup, tall, penalty, onAim, banner, children }, ref) {
   const canvas = useRef(null), scene = useRef(null), aims = useRef(null), cutter = useRef(null), pending = useRef(0);
   const [state, setState] = useState('loading');
   const latest = useRef({});
@@ -64,6 +65,7 @@ const Stage = forwardRef(function Stage({ setup, tall, penalty, onAim, banner },
   return (
     <div className={`stage ${tall ? 'tall' : ''} ${state}`}>
       <canvas ref={canvas} role="img" aria-label="המגרש" />
+      {children}
       {penalty && (
         <div ref={aims} className={`aims ${penalty.hide ? 'hide' : ''}`}>
           {PENALTY_SPOTS.map((name, i) => {
@@ -84,7 +86,7 @@ const Stage = forwardRef(function Stage({ setup, tall, penalty, onAim, banner },
       )}
       {banner && (
         <>
-        {banner.pose && <div className={`close-up ${banner.pose}`} key={banner.pose}><Player avatar={setup.avatar} color={setup.shirt} pose={banner.pose} /></div>}
+        {banner.pose && <div className={`close-up ${banner.pose}`} key={banner.pose}><Player avatar={setup.avatar} {...setup.shirt} pose={banner.pose} /></div>}
         <div className={`goalb ${banner.ours ? '' : 'them'}`} key={banner.text}>
           <strong aria-label={banner.text}>{[...banner.text].map((c, i) => <span key={i} style={{ '--n': i }}>{c === ' ' ? ' ' : c}</span>)}</strong>
           <em>{banner.sub}</em>

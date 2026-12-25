@@ -1,7 +1,8 @@
 import { POSITION_LABELS, CLUBS } from '@/game/constants';
 import { computeOVR, clubRatingBar } from '@/game/engine';
 import { Matters, Ring, Meter } from '@/components/ui/bits';
-import Shirt from '@/components/ui/Shirt';
+import { homeShirt } from '@/components/ui/kit';
+import Player from '@/components/player/Player';
 import Radar from '@/components/ui/Radar';
 
 // Trust levels at which the manager plays you more (see minutesFactorFor).
@@ -22,7 +23,7 @@ export default function PlayerPane({ state, preview }) {
   return (
     <aside className="pane player">
       <div className="hero">
-        <Shirt club={currentClub} name={player.name} number={player.avatar.number} size={196} />
+        <Player avatar={player.avatar} {...homeShirt(currentClub)} crop="waist" label={`${player.name} במדי ${currentClub.name}, מספר ${player.avatar.number}`} />
         <h1>{player.name}</h1>
         <p>{POSITION_LABELS[player.position]}, גיל {player.age}{player.isCaptain ? ', קפטן' : ''}</p>
         <div className="rings">

@@ -70,9 +70,11 @@ export function CardChoice({ card, player, match, onChoose, aim }) {
       {!clutch && <p className={`kind ${card.type}`}>{TYPE[card.type]}</p>}
       <h2 className="big">{title}</h2>
       <p className="say">{text}</p>
-      {clutch && <p className="skill">קובעת כאן: <b>{ABILITY_LABELS[card.relevantAbility]} {Math.round(player.abilities[card.relevantAbility])}</b></p>}
-      {clutch && <Edge edge={edge} />}
-      {own?.value ? <Edge edge={{ label: `מבנה הגוף שלך: ${own.label}`, value: own.value }} /> : null}
+      {clutch && <div className="why">
+        <p className="skill">קובעת כאן: <b>{ABILITY_LABELS[card.relevantAbility]} {Math.round(player.abilities[card.relevantAbility])}</b></p>
+        <Edge edge={edge} />
+        {own?.value ? <Edge edge={{ label: `מבנה הגוף שלך: ${own.label}`, value: own.value }} /> : null}
+      </div>}
     </>
   );
   if (card.type === 'consequence') {
@@ -88,8 +90,7 @@ export function CardChoice({ card, player, match, onChoose, aim }) {
     return (
       <>
         {head}
-        <p className="say strong">{PENALTY_SPOTS[aim]}: {Math.round(g.chance)}% שתכבוש <Risk chance={g.chance} /></p>
-        <div className="acts"><button type="button" className="go" onClick={() => onChoose(aim)}>לבעוט</button></div>
+        <div className="acts kick"><p className="say strong">{PENALTY_SPOTS[aim]}: {Math.round(g.chance)}% שתכבוש <Risk chance={g.chance} /></p><button type="button" className="go" onClick={() => onChoose(aim)}>לבעוט</button></div>
         <div className="what">
           <div><b className="y">אם נכנס</b>{scoreAfter(match, 'goal', true)}<Effects effects={g.win} /></div>
           <div><b className="n">אם לא</b>{scoreAfter(match, 'goal', false)}<Effects effects={option.failPenalty} /></div>
@@ -106,7 +107,7 @@ export function CardChoice({ card, player, match, onChoose, aim }) {
         {card.options.map((o, i) => {
           const g = clutch ? gains(card, o, i, player, edge.value) : null;
           return (
-            <button key={i} type="button" className="opt" onClick={() => onChoose(i)}>
+            <button key={i} type="button" className={`opt${clutch ? ' odd' : ''}`} onClick={() => onChoose(i)}>
               {o.emoji && <span className="em" aria-hidden="true">{o.emoji}</span>}
               <span className="ot"><b>{o.label}</b>
                 {clutch ? (

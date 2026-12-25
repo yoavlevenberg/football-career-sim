@@ -1,8 +1,8 @@
 import { CLUBS } from '@/game/constants';
 import { computeOVR } from '@/game/engine';
-import { kitOf } from '@/components/ui/kit';
+import { homeShirt, kitOf } from '@/components/ui/kit';
 import { Crest } from '@/components/ui/bits';
-import Shirt from '@/components/ui/Shirt';
+import Player from '@/components/player/Player';
 
 export default function DraftScreen({ state, dispatch }) {
   const { player, draftClubs } = state;
@@ -20,7 +20,7 @@ export default function DraftScreen({ state, dispatch }) {
               : 'קבוצה חלשה. קל יותר לבלוט, אבל צפויה עונה קשה.';
           return (
             <button key={club.name} type="button" className="pane offer" style={{ '--glow': kit.glow, '--hi': kit.hi, '--hi2': kit.hi2 }} onClick={() => dispatch({ type: 'CHOOSE_CLUB', club })}>
-              <Shirt club={club} name={player.name} number={player.avatar.number} size={170} />
+              <Player avatar={player.avatar} {...homeShirt(club)} crop="waist" />
               <span className="who"><Crest club={club} size={44} /><b>{club.name}</b></span>
               <span className="note">מדורגת {rank} מתוך {league.length} לפי רמת הסגל, {Math.round(club.clubAvgOvr)}.</span>
               <span>{hint}</span>

@@ -3,7 +3,7 @@ import { LEAGUE_LABELS } from '@/game/constants';
 import { clutchChance } from '@/game/engine';
 import { myFixture } from '@/game/league';
 import { hairColor, skinColor } from '@/components/ui/look';
-import { kitOf, awayShirt, luminance } from '@/components/ui/kit';
+import { kitOf, awayShirt, homeShirt, luminance } from '@/components/ui/kit';
 import { Crest, Seg, calm } from '@/components/ui/bits';
 import Stage from '@/components/stage/Stage';
 import PlayerPane from './PlayerPane';
@@ -14,6 +14,7 @@ import { CardChoice, CardResult, Stretch, useAim } from './CardPanel';
 import { NationalTeam, Transfer } from './Between';
 import Recap from './Recap';
 import Ceremony from './Ceremony';
+import Scene, { placeOf } from './Scene';
 import { playMoment } from './playMoment';
 import { preload } from '@/components/player/paint';
 
@@ -35,7 +36,7 @@ function dress({ player, currentClub }, { club: opp, home }) {
   const skin = skinColor(avatar);
   return {
     key: [currentClub.name, opp.name, home].join('|'),
-    avatar, shirt: home ? currentClub.color : away,
+    avatar, shirt: home ? homeShirt(currentClub) : { color: away },
     home: colors[0], away, side, slot: SLOT[player.position][side],
     kit: currentClub.color, hi: kit.hi, on: luminance(currentClub.color) > 0.42 ? '#0b1522' : '#ffffff',
     name: player.name, number: avatar.number, skin,
@@ -97,6 +98,7 @@ export default function SeasonScreen({ state, dispatch }) {
   const step = `${view.gamePhase}${view.seasonLog.length}-${view.cardIndex}`;
   useEffect(() => { setTab('match'); window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); }, [step]);
 
+  const place = !live && placeOf(view.gamePhase, card);
   const send = (action) => { if (!busy) dispatch(action); };
   const score = live?.score || match;
   const penalty = live ? live.penalty : card?.pen && !cardResult
@@ -146,7 +148,9 @@ export default function SeasonScreen({ state, dispatch }) {
               <div><b>{view.currentClub.name}</b><span>{LEAGUE_LABELS[view.currentClub.league]}{season ? `, אחרי ${season.round} מחזורים` : ''}</span></div>
             </div>
           )}
-          <Stage ref={stage} setup={setup} tall={!!live || !!penalty} penalty={penalty} onAim={setAim} banner={live?.banner} />
+          <Stage ref={stage} setup={setup} tall={!!live || !!penalty} penalty={penalty} onAim={setAim} banner={live?.banner}>
+            {place && <Scene place={place} color={view.currentClub.color} />}
+          </Stage>
           <div className="under" key={live ? 'live' : `${step}${cardResult ? 'r' : ''}`}>
             {card && !cardResult && !live && <Stretch stretch={view.stretch} delayed={view.seasonMeta?.delayed} />}
             {panel}

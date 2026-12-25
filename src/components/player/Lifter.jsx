@@ -7,19 +7,19 @@ const pct = (v, of) => `${(100 * v) / of}%`;
 
 // The player swinging a trophy up over his head. The arm is a layer of its own behind the
 // body, turning at the shoulder, and the trophy sits behind the fist that holds it.
-export default function Lifter({ avatar, color, kind }) {
+export default function Lifter({ avatar, color, stripe, kind }) {
   const body = useRef(null), limb = useRef(null), [ready, setReady] = useState(false), [flat, setFlat] = useState(false);
   const { face, number } = avatar, { hand, shoulder, right } = armOf(face);
   useEffect(() => {
     let live = true;
-    lifting({ face, number }, color).then((parts) => {
+    lifting({ face, number }, color, stripe).then((parts) => {
       if (!live) return;
       [body, limb].forEach((ref, i) => ref.current.getContext('2d').drawImage(parts[i], 0, 0));
       setReady(true);
     }).catch(() => live && setFlat(true));
     return () => { live = false; };
-  }, [face, number, color]);
-  if (flat) return <div className="lifter ready"><Player avatar={avatar} color={color} /></div>;
+  }, [face, number, color, stripe]);
+  if (flat) return <div className="lifter ready"><Player avatar={avatar} color={color} stripe={stripe} /></div>;
   return (
     <div className={`lifter${ready ? ' ready' : ''}`} style={{ '--from': right ? '125deg' : '-125deg', '--sway': right ? '5deg' : '-5deg' }}>
       <div className="limb" style={{ transformOrigin: `${pct(shoulder[0], POSE_W)} ${pct(shoulder[1], POSE_H)}` }}>
