@@ -1,11 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { POSITIONS, POSITION_LABELS, POSITION_DESC } from '@/game/constants';
+import { pastCareers, savedCareer } from '@/game/save';
 import { bodyEffects, bodyOdds, computeOVR, rollStartingAbilities, withBody, DEFAULT_AVATAR } from '@/game/engine';
 import { HEIGHT, PLAYERS, fitWeight, wear, weightRange } from '@/components/ui/look';
 import Player from '@/components/player/Player';
 import Radar from '@/components/ui/Radar';
 import { Effects, Matters, Seg, Signed } from '@/components/ui/bits';
+import { Resume, PastCareers } from './Saved';
 import PositionPitch from './PositionPitch';
 
 const CLUB = { name: '', color: '#0e8a4c' };
@@ -18,7 +20,8 @@ const Slider = ({ label, unit, value, range: [min, max], onChange }) => (
   </label>
 );
 
-export default function CreateScreen({ dispatch }) {
+export default function CreateScreen({ dispatch, onResume, onShow }) {
+  const [saved] = useState(savedCareer), [past] = useState(pastCareers);
   const [name, setName] = useState('');
   const [missing, setMissing] = useState(false);
   const [position, setPosition] = useState('ST');
@@ -49,6 +52,7 @@ export default function CreateScreen({ dispatch }) {
   return (
     <form className="app create" data-tab={tab} onSubmit={start}>
       <header className="intro"><h1>השחקן שלך</h1><p>גיל 17, ליגה לאומית, חוזה ראשון. כמה רחוק תגיע?</p></header>
+      {saved && <Resume saved={saved} onResume={onResume} />}
       <div className="side">
         <section className="pane id">
           <div className="figure">
@@ -102,6 +106,7 @@ export default function CreateScreen({ dispatch }) {
           <p className="note">הגובה והמשקל משפיעים על היכולות בהתחלה ועל קצב ההתקדמות. הפנים והשיער לא.</p>
         </section>
       </div>
+      {past.length > 0 && <PastCareers list={past} onShow={onShow} />}
     </form>
   );
 }

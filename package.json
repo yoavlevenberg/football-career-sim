@@ -9,7 +9,7 @@
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",
     "preview": "vite preview",
-    "check": "node scripts/verify.mjs && node scripts/table-integrity.mjs 400 && node scripts/behaviour.mjs && node scripts/season.mjs"
+    "check": "node scripts/verify.mjs && node scripts/table-integrity.mjs 400 && node scripts/behaviour.mjs && node scripts/season.mjs && node scripts/save.mjs"
   },
   "dependencies": {
     "@fontsource-variable/rubik": "^5.3.1",

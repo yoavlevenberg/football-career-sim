@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { POSITION_LABELS } from '@/game/constants';
 import { LEGACY_PATHS } from '@/game/engine';
@@ -7,6 +7,7 @@ import { kitOf } from '@/components/ui/kit';
 import { Count, Crest, calm } from '@/components/ui/bits';
 import { Cup } from '@/components/ui/icons';
 import Player from '@/components/player/Player';
+import { send, shareCard } from './shareCard';
 
 const clubOf = (name) => findClub(name) || { name, color: '#8fa1b6' };
 const tally = (list) => [...new Set(list)].map((x) => [x, list.filter((y) => y === x).length]).sort((a, b) => b[1] - a[1]);
@@ -44,14 +45,28 @@ function LevelChart({ parts, log }) {
   );
 }
 
-export default function RetireScreen({ state, dispatch }) {
+// The end of a career, or (with onClose) a look back at an earlier one.
+export default function RetireScreen({ state, dispatch, onClose }) {
   const { player, seasonLog: log, careerTotals: t, legacy, keyMoments } = state;
-  useEffect(() => { if (!calm()) confetti({ particleCount: 180, spread: 110, origin: { y: 0.35 }, disableForReducedMotion: true }); }, []);
+  const [picture, setPicture] = useState(null);
+  useEffect(() => { if (!onClose && !calm()) confetti({ particleCount: 180, spread: 110, origin: { y: 0.35 }, disableForReducedMotion: true }); }, []);
   const gk = player.position === 'GK';
   const parts = spells(log), trophies = tally(t.trophies), awards = tally(t.awards);
   const moments = [...keyMoments].sort((a, b) => b.weight - a.weight).slice(0, 7).sort((a, b) => a.age - b.age);
   const best = Object.entries(legacy.paths).sort((a, b) => b[1] - a[1])[0][0];
   const seasons = log.length === 1 ? 'עונה אחת' : `${log.length} עונות`;
+  // Drawn ahead of time: a phone opens its share menu only straight from the tap.
+  useEffect(() => {
+    let live = true;
+    shareCard({
+      avatar: player.avatar, name: player.name, color: state.currentClub.color, rank: legacy.rank, score: Math.round(legacy.score),
+      about: `${POSITION_LABELS[player.position]}, ${seasons}, מגיל ${log[0].age} עד ${log[log.length - 1].age}`,
+      totals: [['משחקים', t.matches], gk ? ['שערים נקיים', t.cleanSheets] : ['שערים', t.goals], ['בישולים', t.assists], ['תארים', t.trophies.length]],
+      clubs: [...new Set(parts.map((p) => p.club))].map(clubOf),
+      honours: trophies.slice(0, 3).map(([n, c]) => (c > 1 ? `${n} (${c})` : n)).join(', '),
+    }).then((blob) => live && setPicture(blob)).catch(() => {}); // without a picture there is simply no button
+    return () => { live = false; };
+  }, []);
   return (
     <div className="app">
       <article className="pane car">
@@ -92,7 +107,10 @@ export default function RetireScreen({ state, dispatch }) {
           <div className="need three">{Object.entries(legacy.paths).map(([k, v]) => <div key={k} className={k === best ? 'best' : ''}><span>{LEGACY_PATHS[k]}</span><b>{Math.round(v * 100)}%</b><i style={{ '--v': v * 100 }} /></div>)}</div>
           <p className="note">יש שלוש דרכים להיזכר: מספרים, נאמנות ותארים. הדרך החזקה שלך נחשבת הכי הרבה בציון.</p>
         </section>
-        <div className="acts"><button type="button" className="go" onClick={() => dispatch({ type: 'NEW_RUN' })}>קריירה חדשה</button></div>
+        <div className="acts">
+          <button type="button" className="go" onClick={onClose || (() => dispatch({ type: 'NEW_RUN' }))}>{onClose ? 'חזרה' : 'קריירה חדשה'}</button>
+          {picture && <button type="button" className="ghost" onClick={() => send(picture, player.name)}>לשתף כתמונה</button>}
+        </div>
       </article>
     </div>
   );

@@ -360,6 +360,9 @@ export function gameReducer(state, action) {
       };
     }
 
+    case 'RESUME':
+      return action.state;
+
     case 'NEW_RUN': {
       return { ...initialState };
     }

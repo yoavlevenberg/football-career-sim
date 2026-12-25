@@ -143,9 +143,9 @@ export function applyAgeCurve(abilities, age) {
 export function diminishingAt(abilityValue) {
   if (abilityValue < 64) return 1.0;
   if (abilityValue < 72) return 0.50;
-  if (abilityValue < 80) return 0.26;
-  if (abilityValue < 86) return 0.2;
-  if (abilityValue < 92) return 0.14;
+  if (abilityValue < 80) return 0.23;
+  if (abilityValue < 86) return 0.12;
+  if (abilityValue < 92) return 0.11;
   return 0.05;
 }
 
@@ -155,14 +155,14 @@ export function trainingGain(abilityValue, age, managerTrust, clubTier = 4) {
   // but the drop-off is gradual, and the prime years (20-27) still make real
   // progress instead of flatlining.
   // Quick up to 20, then a sharp drop to 25 so the head start doesn't make 85 routine.
-  // 17 -> 2.30 | 18 -> 2.18 | 20 -> 1.94 | 22 -> 1.50 | 25 to 31 -> 0.85 | 33 -> 0.70
+  // 17 -> 2.30 | 18 -> 2.18 | 20 -> 1.94 | 22 -> 1.46 | 25 to 31 -> 0.75 | 33 -> 0.60
   const ageFactor = age <= 20 ? 2.3 - (Math.max(age, 17) - 17) * 0.12
-    : age <= 25 ? 1.94 - (age - 20) * 0.218
-      : Math.max(0.3, 0.85 - Math.max(0, age - 31) * 0.075);
+    : age <= 25 ? 1.94 - (age - 20) * 0.238
+      : Math.max(0.3, 0.75 - Math.max(0, age - 31) * 0.075);
   // Now that players keep developing through their twenties, the upper bands have
   // to bite much harder — otherwise everyone ends up in the high 80s and the
-  // rating stops meaning anything. 95 is the hard ceiling: only ~10% of careers
-  // reach OVR 90 and ~5% reach 95.
+  // rating stops meaning anything. 95 is the hard ceiling: about a third of careers
+  // peak at 85 or more, and only a few pass 90 (see scripts/progress.mjs).
   const diminishing = diminishingAt(abilityValue);
   // These two are the separation between a good career and a great one. An elite
   // environment (top club + a manager who builds the team around you) is worth

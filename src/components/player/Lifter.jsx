@@ -21,7 +21,7 @@ export default function Lifter({ avatar, color, stripe, kind }) {
   }, [face, number, color, stripe]);
   if (flat) return <div className="lifter ready"><Player avatar={avatar} color={color} stripe={stripe} /></div>;
   return (
-    <div className={`lifter${ready ? ' ready' : ''}`} style={{ '--from': right ? '125deg' : '-125deg', '--sway': right ? '5deg' : '-5deg' }}>
+    <div className={`lifter${ready ? ' ready' : ''}`} style={{ '--from': right ? '125deg' : '-125deg', '--sway': right ? '5deg' : '-5deg', '--room': right ? '-5.5vw' : '5.5vw' }}>
       <div className="limb" style={{ transformOrigin: `${pct(shoulder[0], POSE_W)} ${pct(shoulder[1], POSE_H)}` }}>
         <span style={{ left: pct(hand[0], POSE_W), top: pct(hand[1], POSE_H) }}><Trophy kind={kind} /></span>
         <canvas ref={limb} width={POSE_W} height={POSE_H} />

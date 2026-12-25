@@ -8,7 +8,7 @@ import Radar from '@/components/ui/Radar';
 // Trust levels at which the manager plays you more (see minutesFactorFor).
 const TRUST_STEPS = [[30, 'לשחק מדי פעם'], [45, 'לשחק ברוב המשחקים'], [60, 'להיות בהרכב'], [75, 'להיות בהרכב כמעט תמיד']];
 
-export default function PlayerPane({ state, preview }) {
+export default function PlayerPane({ state, preview, onLeave }) {
   const { player, currentClub, season, careerTotals } = state;
   const ovr = computeOVR(player.abilities, player.position);
   const trust = Math.round(player.relations.managerTrust);
@@ -47,6 +47,7 @@ export default function PlayerPane({ state, preview }) {
         <span><b>{careerTotals.assists + now.assists}</b> בישולים</span>
         <span><b>{careerTotals.trophies.length}</b> תארים</span>
       </p>
+      <div className="leave"><p className="note">הקריירה נשמרת לבד. אפשר לסגור ולהמשיך אחר כך.</p><button type="button" className="ghost" onClick={onLeave}>למסך הפתיחה</button></div>
     </aside>
   );
 }

@@ -5,6 +5,7 @@ import { myFixture } from '@/game/league';
 import { hairColor, skinColor } from '@/components/ui/look';
 import { kitOf, awayShirt, homeShirt, luminance } from '@/components/ui/kit';
 import { Crest, Seg, calm } from '@/components/ui/bits';
+import SoundButton from '@/components/ui/SoundButton';
 import Stage from '@/components/stage/Stage';
 import PlayerPane from './PlayerPane';
 import LeaguePane from './LeaguePane';
@@ -16,6 +17,8 @@ import Recap from './Recap';
 import Ceremony from './Ceremony';
 import Scene, { placeOf } from './Scene';
 import { playMoment } from './playMoment';
+import { fetchFilm } from './Film';
+import { hush } from '@/sound';
 import { preload } from '@/components/player/paint';
 
 // Shirt numbers 0-10 in the scene's formation, by [home side, away side].
@@ -88,11 +91,15 @@ export default function SeasonScreen({ state, dispatch }) {
       stage: stage.current, wait, show, result: state.cardResult, before: view.match, final: state.match,
       side: setup.side, isKeeper: state.player.position === 'GK', name: state.player.name, rival: opp.club.name,
       penalty: c.pen ? { ...penalty, pen: c.pen, aim: state.cardResult.optionIndex } : null,
-    }).finally(() => { if (!gone) { setLive(null); setView(state); } });
+    }).finally(() => { hush(); if (!gone) { setLive(null); setView(state); } });
     return () => { gone = true; };
   }, [state]);
 
-  useEffect(() => { preload(player.avatar); }, []);
+  useEffect(() => {
+    preload(player.avatar);
+    const id = setTimeout(() => fetchFilm(player.avatar), 8000); // once the match itself has loaded
+    return () => clearTimeout(id);
+  }, []);
 
   // Each new situation starts at the top, on the match tab.
   const step = `${view.gamePhase}${view.seasonLog.length}-${view.cardIndex}`;
@@ -125,7 +132,7 @@ export default function SeasonScreen({ state, dispatch }) {
     <div className="app" data-tab={tab}>
       {season && <FixtureStrip season={season} fresh={cardResult ? null : view.stretch?.from} />}
       <div className="grid">
-        <PlayerPane state={view} preview={view.gamePhase === 'training' ? preview : null} />
+        <PlayerPane state={view} preview={view.gamePhase === 'training' ? preview : null} onLeave={() => dispatch({ type: 'NEW_RUN' })} />
         <section className="pane match">
           {match ? (
             <div className="top">
@@ -149,6 +156,7 @@ export default function SeasonScreen({ state, dispatch }) {
             </div>
           )}
           <Stage ref={stage} setup={setup} tall={!!live || !!penalty} penalty={penalty} onAim={setAim} banner={live?.banner}>
+            <SoundButton />
             {place && <Scene place={place} color={view.currentClub.color} />}
           </Stage>
           <div className="under" key={live ? 'live' : `${step}${cardResult ? 'r' : ''}`}>
