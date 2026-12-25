@@ -2,9 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { POSITIONS, POSITION_LABELS, POSITION_DESC } from '@/game/constants';
 import { computeOVR, rollStartingAbilities, DEFAULT_AVATAR } from '@/game/engine';
-import { SKIN_TONES, HAIR_STYLES, HAIR_COLORS, BEARD_STYLES, HEIGHT, fitWeight, weightRange } from '@/components/ui/look';
-import Figure from '@/components/figure/Figure';
-import Portrait from '@/components/figure/Portrait';
+import { HEIGHT, PLAYERS, fitWeight, wear, weightRange } from '@/components/ui/look';
+import Player from '@/components/player/Player';
 import Radar from '@/components/ui/Radar';
 import { Seg } from '@/components/ui/bits';
 import PositionPitch from './PositionPitch';
@@ -12,28 +11,6 @@ import PositionPitch from './PositionPitch';
 const CLUB = { name: '', color: '#0e8a4c' };
 const between = ([a, b]) => Math.round(a + Math.random() * (b - a));
 const randomBody = () => { const height = between([168, 198]); return { height, weight: between(weightRange(height).map((kg, i) => kg + (i ? -9 : 4))) }; };
-const any = (list) => list[Math.floor(Math.random() * list.length)].id;
-
-const Swatches = ({ list, value, onChange, label }) => (
-  <div className="field"><span>{label}</span>
-    <div className="row">{list.map((c) => <button key={c.id} type="button" className="sw" style={{ background: c.color }} aria-label={c.label} aria-pressed={value === c.id} onClick={() => onChange(c.id)} />)}</div>
-  </div>
-);
-
-// Each choice is shown on the player himself.
-const Faces = ({ list, part, avatar, onChange, label }) => (
-  <div className="field"><span>{label}</span>
-    <div className="faces">{list.map((o) => (
-      <button key={o.id} type="button" className="fc" aria-pressed={avatar[part] === o.id} onClick={() => onChange(o.id)}><Option avatar={avatar} part={part} id={o.id} />{o.label}</button>
-    ))}</div>
-  </div>
-);
-function Option({ avatar, part, id }) {
-  // The body doesn't show in these pictures, so sliding it must not redraw them.
-  const { skin, hair, hairColor, beard } = avatar;
-  const look = useMemo(() => ({ ...DEFAULT_AVATAR, skin, hair, hairColor, beard, [part]: id }), [skin, hair, hairColor, beard, part, id]);
-  return <Portrait avatar={look} color={CLUB.color} size={78} />;
-}
 
 const Slider = ({ label, unit, value, range: [min, max], onChange }) => (
   <label className="field slide"><span>{label}</span><b>{value} <small>{unit}</small></b>
@@ -48,15 +25,15 @@ export default function CreateScreen({ dispatch }) {
   const [avatar, setAvatar] = useState({ ...DEFAULT_AVATAR });
   const [seasonJump, setSeasonJump] = useState(1);
   const [tab, setTab] = useState('place');
-  const [zoom, setZoom] = useState('body');
   const input = useRef(null);
   // Rolled once per position, so flipping between them can't fish for a better start.
   const abilities = useMemo(() => Object.fromEntries(POSITIONS.map((p) => [p, rollStartingAbilities(p)])), []);
   const set = (k) => (v) => setAvatar((a) => ({ ...a, [k]: v }));
-  // Looking at what is being changed: the face for hair and beard, all of him for the body.
-  const face = (k) => (v) => { setZoom('face'); set(k)(v); };
-  const body = (part) => { setZoom('body'); setAvatar((a) => { const b = { ...a, ...part }; return { ...b, weight: fitWeight(b.height, b.weight) }; }); };
-  const shuffle = () => setAvatar((a) => ({ ...a, skin: any(SKIN_TONES), hair: any(HAIR_STYLES), hairColor: any(HAIR_COLORS), beard: any(BEARD_STYLES), ...randomBody() }));
+  const body = (part) => setAvatar((a) => { const b = { ...a, ...part }; return { ...b, weight: fitWeight(b.height, b.weight) }; });
+  const shuffle = () => setAvatar((a) => {
+    const others = PLAYERS.filter((p) => p.face !== a.face);
+    return { ...wear(a, others[Math.floor(Math.random() * others.length)]), ...randomBody() };
+  });
   const start = (e) => {
     e.preventDefault();
     if (name.trim()) dispatch({ type: 'CREATE_PLAYER', name: name.trim(), position, abilities: abilities[position], avatar, seasonJump });
@@ -72,8 +49,7 @@ export default function CreateScreen({ dispatch }) {
       <div className="side">
         <section className="pane id">
           <div className="figure">
-            <Figure avatar={avatar} club={CLUB} name={name.trim() || 'השם שלך'} zoom={zoom} />
-            <Seg label="מה רואים" value={zoom} onChange={setZoom} options={[['body', 'כל הגוף'], ['face', 'פנים']]} />
+            <Player avatar={avatar} color={CLUB.color} label={`השחקן שלך: ${PLAYERS.find((p) => p.face === avatar.face).label}, ${avatar.height} סנטימטר, ${avatar.weight} קילו`} />
           </div>
           <div className="who">
             <p className="pos">{POSITION_LABELS[position]}, רמה <b>{Math.round(computeOVR(abilities[position], position))}</b></p>
@@ -109,11 +85,12 @@ export default function CreateScreen({ dispatch }) {
           <div className="build">
             <Slider label="גובה" unit="ס״מ" value={avatar.height} range={HEIGHT} onChange={(height) => body({ height })} />
             <Slider label="משקל" unit="ק״ג" value={avatar.weight} range={weightRange(avatar.height)} onChange={(weight) => body({ weight })} />
-            <Swatches label="צבע עור" list={SKIN_TONES} value={avatar.skin} onChange={set('skin')} />
-            <Swatches label="צבע שיער" list={HAIR_COLORS} value={avatar.hairColor} onChange={face('hairColor')} />
           </div>
-          <Faces label="תספורת" list={HAIR_STYLES} part="hair" avatar={avatar} onChange={face('hair')} />
-          <Faces label="זקן" list={BEARD_STYLES} part="beard" avatar={avatar} onChange={face('beard')} />
+          <div className="field"><span>השחקן</span>
+            <div className="faces">{PLAYERS.map((p) => (
+              <button key={p.face} type="button" className="fc" aria-pressed={avatar.face === p.face} onClick={() => setAvatar((a) => wear(a, p))}><Player avatar={p} color={CLUB.color} crop="bust" />{p.label}</button>
+            ))}</div>
+          </div>
           <p className="note">המראה לא משפיע על היכולות.</p>
         </section>
       </div>

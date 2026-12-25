@@ -9,18 +9,6 @@ export const SKIN_TONES = [
   { id: 'deep', label: 'כהה מאוד', color: '#452a18' },
 ];
 
-export const HAIR_STYLES = [
-  { id: 'short', label: 'קצר' },
-  { id: 'side', label: 'שביל בצד' },
-  { id: 'buzz', label: 'קצוץ' },
-  { id: 'curly', label: 'מתולתל' },
-  { id: 'afro', label: 'אפרו' },
-  { id: 'long', label: 'ארוך' },
-  { id: 'bun', label: 'אסוף' },
-  { id: 'mohawk', label: 'מוהיקן' },
-  { id: 'bald', label: 'קרח' },
-];
-
 export const HAIR_COLORS = [
   { id: 'black', label: 'שחור', color: '#1a1a1a' },
   { id: 'brown', label: 'חום', color: '#4a2c14' },
@@ -29,13 +17,23 @@ export const HAIR_COLORS = [
   { id: 'gray', label: 'שיבה', color: '#9c9c9c' },
 ];
 
-export const BEARD_STYLES = [
-  { id: 'none', label: 'נקי' },
-  { id: 'stubble', label: 'זיפים' },
-  { id: 'mustache', label: 'שפם' },
-  { id: 'goatee', label: 'זקנקן' },
-  { id: 'full', label: 'זקן מלא' },
+// The players to choose from. `face` is the picture in public/players; the rest describes
+// the same man for the small figure on the match pitch.
+export const PLAYERS = [
+  { face: 1, label: 'שיער קצר חום', skin: 'fair', hair: 'short', hairColor: 'brown', beard: 'none' },
+  { face: 2, label: 'אפרו', skin: 'dark', hair: 'afro', hairColor: 'black', beard: 'none' },
+  { face: 3, label: 'בלונדיני', skin: 'light', hair: 'side', hairColor: 'blonde', beard: 'none' },
+  { face: 4, label: 'תלתלים', skin: 'olive', hair: 'curly', hairColor: 'black', beard: 'stubble' },
+  { face: 5, label: 'קצוץ וזקנקן', skin: 'deep', hair: 'buzz', hairColor: 'black', beard: 'goatee' },
+  { face: 6, label: 'שיער אסוף וזקן', skin: 'fair', hair: 'bun', hairColor: 'brown', beard: 'full' },
+  { face: 7, label: 'מוהיקן', skin: 'olive', hair: 'mohawk', hairColor: 'black', beard: 'none' },
+  { face: 8, label: 'ג׳ינג׳י', skin: 'light', hair: 'short', hairColor: 'auburn', beard: 'stubble' },
+  { face: 9, label: 'קרח וזקן', skin: 'tan', hair: 'bald', hairColor: 'black', beard: 'full' },
+  { face: 10, label: 'שיער ארוך', skin: 'olive', hair: 'long', hairColor: 'black', beard: 'none' },
+  { face: 11, label: 'שיער חלק', skin: 'fair', hair: 'side', hairColor: 'black', beard: 'none' },
+  { face: 12, label: 'צמות ושפם', skin: 'dark', hair: 'short', hairColor: 'black', beard: 'mustache' },
 ];
+export const wear = (avatar, { label: _, ...player }) => ({ ...avatar, ...player });
 
 export const HEIGHT = [160, 205];
 // Only weights that make sense for the height.

@@ -20,7 +20,7 @@ function shade(hex, percent) {
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
 
-// A flat drawing of the player's face, for browsers without 3D.
+// A flat drawing of the player's face, shown if his picture can't be loaded.
 export default function PlayerFace({ appearance, size = 64, className = '' }) {
   const a = resolve(appearance);
   const skin = a.skinColor;

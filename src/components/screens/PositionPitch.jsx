@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { POSITION_LABELS } from '@/game/constants';
-import Portrait from '@/components/figure/Portrait';
+import Player from '@/components/player/Player';
 import { MiniShirt } from '@/components/ui/Shirt';
 
 // [position, across, back]: 0-1 from the attacking left wing and from the goal attacked.
@@ -52,7 +52,7 @@ export default function PositionPitch({ value, onChange, avatar, club }) {
         </button>
       ))}
       <div className="me" style={place(SPOTS[mine])} aria-hidden="true">
-        <Portrait avatar={avatar} color={club.color} crop="body" size={64} /><span>{value}</span>
+        <Player avatar={avatar} color={club.color} /><span>{value}</span>
       </div>
     </div>
   );

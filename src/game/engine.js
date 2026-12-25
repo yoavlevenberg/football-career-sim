@@ -54,7 +54,7 @@ export function rollTalent(position) {
   return out;
 }
 
-export const DEFAULT_AVATAR = { number: 10, skin: 'fair', hair: 'short', hairColor: 'brown', beard: 'none', height: 180, weight: 75 };
+export const DEFAULT_AVATAR = { number: 10, face: 1, skin: 'fair', hair: 'short', hairColor: 'brown', beard: 'none', height: 180, weight: 75 };
 
 export function createPlayer(name, position, preRolledAbilities, avatar) {
   const abilities = preRolledAbilities || rollStartingAbilities(position);
