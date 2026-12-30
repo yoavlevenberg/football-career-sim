@@ -10,6 +10,7 @@ import Stage from '@/components/stage/Stage';
 import PlayerPane from './PlayerPane';
 import LeaguePane from './LeaguePane';
 import FixtureStrip from './FixtureStrip';
+import RatingBar from './RatingBar';
 import Training from './Training';
 import { CardChoice, CardResult, Stretch, useAim } from './CardPanel';
 import { NationalTeam, Transfer } from './Between';
@@ -107,6 +108,12 @@ export default function SeasonScreen({ state, dispatch }) {
 
   const place = !live && placeOf(view.gamePhase, card);
   const send = (action) => { if (!busy) dispatch(action); };
+  // Off the pitch the option already said what it does, so the season moves straight on and the
+  // level bar shows the change. Only an injury stops for a word.
+  const choose = (i) => {
+    send({ type: 'RESOLVE_CARD', optionIndex: i });
+    if (card.type !== 'clutch' && !card._forcesInjury && !card.forcesInjury) send({ type: 'ADVANCE_CARD' });
+  };
   const score = live?.score || match;
   const penalty = live ? live.penalty : card?.pen && !cardResult
     ? { seen: card.pen.seen, aim, pay: card.options.map((o) => o.reward.managerTrust), chance: card.options.map((o) => Math.round(clutchChance(card, o, player, match.edge.value))) }
@@ -119,7 +126,7 @@ export default function SeasonScreen({ state, dispatch }) {
   } else if (card) {
     panel = cardResult
       ? <CardResult card={card} result={cardResult} player={player} match={card.type === 'clutch' ? match : null} cupName={cupName} onNext={() => send({ type: 'ADVANCE_CARD' })} />
-      : <CardChoice card={card} player={player} match={match} aim={aim} onChoose={(i) => send({ type: 'RESOLVE_CARD', optionIndex: i })} />;
+      : <CardChoice card={card} player={player} match={match} aim={aim} onChoose={choose} />;
   } else if (view.gamePhase === 'training') panel = <Training state={view} dispatch={dispatch} onPreview={setPreview} />;
   else if (view.gamePhase === 'season_recap') panel = <Recap state={view} dispatch={send} />;
   else if (view.gamePhase === 'transfer') panel = <Transfer state={view} dispatch={send} />;
@@ -130,6 +137,7 @@ export default function SeasonScreen({ state, dispatch }) {
 
   return (
     <div className="app" data-tab={tab}>
+      <RatingBar player={view.gamePhase === 'training' && preview ? { ...player, abilities: preview } : player} club={view.currentClub} choices={view.choices} />
       {season && <FixtureStrip season={season} fresh={cardResult ? null : view.stretch?.from} />}
       <div className="grid">
         <PlayerPane state={view} preview={view.gamePhase === 'training' ? preview : null} onLeave={() => dispatch({ type: 'NEW_RUN' })} />
@@ -167,7 +175,7 @@ export default function SeasonScreen({ state, dispatch }) {
         <LeaguePane state={view} />
       </div>
       {view.gamePhase === 'season_recap' && view.lastSeason.trophies.length > 0 && cheered !== view.seasonLog.length && (
-        <Ceremony player={player} club={view.lastSeason.club} trophies={view.lastSeason.trophies} onDone={() => setCheered(view.seasonLog.length)} />
+        <Ceremony player={player} club={view.lastSeason.club} trophies={view.lastSeason.trophies} honours={view.lastSeason.honours} onDone={() => setCheered(view.seasonLog.length)} />
       )}
       <nav className="nav"><Seg label="מסך" value={tab} onChange={setTab} options={[['match', 'משחק'], ['table', 'טבלה'], ['player', 'השחקן']]} /></nav>
     </div>

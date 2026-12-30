@@ -3,13 +3,18 @@ import { ABILITY_LABELS } from '@/game/constants';
 import { bodyEdge, clutchChance, momentGrowth, riskOf, READS_KEEPER_AT } from '@/game/engine';
 import { inThe } from '@/game/league';
 import { MOMENTS, PENALTY_SPOTS } from '@/game/moments';
-import { Changes, Effects } from '@/components/ui/bits';
-import { meaningOf, meaningOfEffects, scoreAfter } from './meaning';
+import { Changes, Effects, Signed } from '@/components/ui/bits';
+import { levelChange, meaningOf } from './meaning';
 
-const WIN = { goal: 'שער שלך', assist: 'בישול שלך', stop: 'השער ניצל', keep: 'שומרים על התוצאה' };
-const LOSE = { goal: 'בלי שער', assist: 'בלי שער', stop: 'ספיגה', keep: 'התוצאה לא משתנה' };
+const WIN = { goal: 'שער', assist: 'בישול', stop: 'הצלה', keep: 'בטוח' };
 
 const Meaning = ({ list }) => list.map((m) => <span key={m.text} className={`mean ${m.good ? 'y' : 'n'}`}>{m.text}</span>);
+
+// What a choice does to the level: the first thing to look at in every option.
+const Level = ({ player, effects }) => {
+  const d = levelChange(player, effects);
+  return Math.abs(d) >= 0.05 && <span className={`lift ${d > 0 ? 'y' : 'n'}`}><b><Signed v={d} /></b> רמה</span>;
+};
 
 const seasons = ([a, b]) => (b === 1 ? 'בעונה הבאה' : a === b ? `בעוד ${a} עונות` : `בעוד ${a} עד ${b} עונות`);
 
@@ -46,11 +51,10 @@ export function Stretch({ stretch, delayed }) {
     <div className="stretch">
       {results.length > 0 && (
         <p>
-          <b>{from + 1 === to ? `מחזור ${to}` : `מחזורים ${from + 1} עד ${to}`}:</b> {record}.
-          {goals + assists > 0 && ` ${[goals && count(goals, 'שער אחד שלך', 'שערים שלך'), assists && count(assists, 'בישול אחד', 'בישולים')].filter(Boolean).join(' ו־').replace('ו־ב', 'וב')}.`}
-          {missed > 0 && ` ${missed === results.length ? 'לא שיחקת.' : `ב־${missed} מהם לא שיחקת.`}`}
-          {from > 0 && before !== after && ` ${after < before ? 'עליתם' : 'ירדתם'} ממקום ${before} למקום ${after}.`}
-          {(from === 0 || before === after) && ` אתם במקום ${after}.`}
+          <span>{record}</span>
+          {goals + assists > 0 && <span>{[goals && count(goals, 'שער אחד שלך', 'שערים שלך'), assists && count(assists, 'בישול אחד', 'בישולים')].filter(Boolean).join(', ')}</span>}
+          {missed > 0 && <span className="n">{missed === results.length ? 'לא שיחקת' : `${missed} בלעדיך`}</span>}
+          <span className={from > 0 && after < before ? 'y' : from > 0 && after > before ? 'n' : ''}>מקום {after}{from > 0 && after < before ? ' ▲' : from > 0 && after > before ? ' ▼' : ''}</span>
         </p>
       )}
       {news.map((t) => <p key={t}>{t}</p>)}
@@ -70,33 +74,35 @@ export function CardChoice({ card, player, match, onChoose, aim }) {
       {!clutch && <p className={`kind ${card.type}`}>{TYPE[card.type]}</p>}
       <h2 className="big">{title}</h2>
       <p className="say">{text}</p>
-      {clutch && <div className="why">
-        <p className="skill">קובעת כאן: <b>{ABILITY_LABELS[card.relevantAbility]} {Math.round(player.abilities[card.relevantAbility])}</b></p>
-        <Edge edge={edge} />
-        {own?.value ? <Edge edge={{ label: `מבנה הגוף שלך: ${own.label}`, value: own.value }} /> : null}
-      </div>}
     </>
+  );
+  // For whoever wants to know why; nobody has to read it to choose.
+  const why = clutch && (
+    <details className="more"><summary>מה משפיע על הסיכוי?</summary>
+      <p className="skill">{ABILITY_LABELS[card.relevantAbility]} <b>{Math.round(player.abilities[card.relevantAbility])}</b></p>
+      <Edge edge={edge} />
+      {own?.value ? <Edge edge={{ label: `מבנה הגוף שלך: ${own.label}`, value: own.value }} /> : null}
+      {card.pen && <p className="note mid">השוער מכסה פינה אחת למטה ושתיים למעלה.
+        {card.pen.seen >= 0 ? ' הבעיטה שלך חזקה, ולכן כבר זיהית פינה אחת שהוא מכסה.' : ` מבעיטה ${READS_KEEPER_AT} תזהה מראש פינה אחת שהוא מכסה.`}</p>}
+    </details>
   );
   if (card.type === 'consequence') {
     return (
-      <>{head}<div className="center"><Effects effects={card._effects || card.effects} big /></div>
-        <p className="means"><Meaning list={meaningOfEffects(player, card._effects || card.effects)} /></p>
+      <>{head}<div className="center"><Level player={player} effects={card._effects || card.effects} /><Effects effects={card._effects || card.effects} big /></div>
         <div className="acts"><button type="button" className="go" onClick={() => onChoose(0)}>המשך</button></div></>
     );
   }
   if (card.pen) {
     const option = card.options[aim], g = gains(card, option, aim, player, edge.value);
-    const seen = card.pen.seen;
     return (
       <>
         {head}
         <div className="acts kick"><p className="say strong">{PENALTY_SPOTS[aim]}: {Math.round(g.chance)}% שתכבוש <Risk chance={g.chance} /></p><button type="button" className="go" onClick={() => onChoose(aim)}>לבעוט</button></div>
         <div className="what">
-          <div><b className="y">אם נכנס</b>{scoreAfter(match, 'goal', true)}<Effects effects={g.win} /></div>
-          <div><b className="n">אם לא</b>{scoreAfter(match, 'goal', false)}<Effects effects={option.failPenalty} /></div>
+          <div><b className="y">אם נכנס</b><Level player={player} effects={g.win} /><Effects effects={option.reward} /></div>
+          <div><b className="n">אם לא</b><Effects effects={option.failPenalty} /></div>
         </div>
-        <p className="note mid">השוער מכסה פינה אחת למטה ושתיים למעלה. למעלה מסוכן יותר ומשתלם יותר.
-          {seen >= 0 ? ' הבעיטה שלך חזקה, ולכן כבר זיהית פינה אחת שהוא מכסה.' : ` מבעיטה ${READS_KEEPER_AT} תזהה מראש פינה אחת שהוא מכסה.`}</p>
+        {why}
       </>
     );
   }
@@ -112,13 +118,13 @@ export function CardChoice({ card, player, match, onChoose, aim }) {
               <span className="ot"><b>{o.label}</b>
                 {clutch ? (
                   <>
-                    <span className="out"><i className="y">הצלחה</i> <b>{WIN[g.gives]}{g.gives !== 'keep' && `: ${scoreAfter(match, g.gives, true)}`}</b> <Effects effects={g.win} /></span>
-                    <span className="out"><i className="n">כישלון</i> <b>{LOSE[g.gives]}{g.gives !== 'keep' && `: ${scoreAfter(match, g.gives, false)}`}</b> <Effects effects={o.failPenalty} /></span>
+                    <span className="out y"><i>{WIN[g.gives]}</i><Level player={player} effects={g.win} /><Effects effects={o.reward} /></span>
+                    {g.gives !== 'keep' && <span className="out n"><i>כישלון</i><Effects effects={o.failPenalty} /></span>}
                   </>
-                ) : <><Effects effects={o.effects} /><Meaning list={meaningOfEffects(player, o.effects)} /></>}
+                ) : <span className="out"><Level player={player} effects={o.effects} /><Effects effects={o.effects} /></span>}
                 {o.setsCaptain && <small>תקבל את סרט הקפטן</small>}
                 {(o.forcesTransfer || o.triggersLoan) && <small>תעזוב את הקבוצה בסוף העונה</small>}
-                {o.queueConsequence && <small className="risk">תהיה לזה תוצאה {seasons(o.delay)}</small>}
+                {o.queueConsequence && <small className="risk">יהיה לזה המשך {seasons(o.delay)}</small>}
                 {o.effectsDelayed && <small>בעונה הבאה: <Effects effects={o.effectsDelayed} /></small>}
               </span>
               {clutch && <span className="chance"><span className="odds" style={{ '--v': g.chance }}><b>{Math.round(g.chance)}%</b></span><Risk chance={g.chance} /></span>}
@@ -126,6 +132,7 @@ export function CardChoice({ card, player, match, onChoose, aim }) {
           );
         })}
       </div>
+      {why}
     </>
   );
 }
@@ -153,13 +160,12 @@ export function CardResult({ card, result, player, match, cupName, onNext }) {
   return (
     <>
       <h2 className="big">{title}</h2>
-      {result.label && <p className="note mid">בחרת: {result.label}{clutch && result.gives !== 'keep' && `. היה לזה סיכוי של ${Math.round(result.chance)}%`}</p>}
       {match && <p className="say">{ending(match, cupName)}</p>}
       <Changes effects={result.deltas} before={result.before} after={player} />
       {means.length > 0 && <p className="means"><Meaning list={means} /></p>}
       {result.sideEffects.forcesInjury && <p className="news bad">נפצעת. תחזור רק בהמשך העונה.</p>}
       {later && <p className="news">להחלטה הזאת יהיה המשך.</p>}
-      <div className="acts"><button type="button" className="go" ref={next} onClick={onNext}>להמשך העונה</button></div>
+      <div className="acts"><button type="button" className="go" ref={next} onClick={onNext}>המשך</button></div>
     </>
   );
 }

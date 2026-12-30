@@ -10,7 +10,7 @@ export async function shareCard({ avatar, name, about, rank, score, totals, club
   const face = (weight, size) => `${weight} ${size}px "Rubik Variable", Arial, sans-serif`;
   const [ground, head] = await Promise.all([
     load(`${import.meta.env.BASE_URL}scenes/stadium.webp`).catch(() => null), bust(avatar, color).catch(() => null),
-    document.fonts.load(face(800, 40), 'א1'), document.fonts.load(face(500, 40), 'א1'),
+    ...[800, 500].map((weight) => document.fonts.load(face(weight, 40), 'א1').catch(() => {})), // Arial will do
   ]);
   const c = document.createElement('canvas'), q = c.getContext('2d'), kit = kitOf(color);
   c.width = W; c.height = H;

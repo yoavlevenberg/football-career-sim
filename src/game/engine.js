@@ -8,12 +8,14 @@ import { pickStar } from './teamStars.js';
 import { BODY_MOMENTS, MOMENTS, KEEPER_MOMENTS, PRESEASON_CARDS } from './moments.js';
 
 // ---------- OVR ----------
-export function computeOVR(abilities, position) {
+// The level before rounding: what the screen shows a small gain with.
+export function exactOVR(abilities, position) {
   const w = POSITION_WEIGHTS[position];
   let sum = 0;
   for (const k of ABILITY_KEYS) sum += abilities[k] * w[k];
-  return Math.round(sum);
+  return sum;
 }
+export const computeOVR = (abilities, position) => Math.round(exactOVR(abilities, position));
 
 // ---------- Starting abilities ----------
 export function rollStartingAbilities(position) {
@@ -222,10 +224,9 @@ export function trainingResult(player, allocation, clubTier) {
   return abilities;
 }
 
-export function trainingPointsFor(seasonRating, wonTrophy) {
-  let tp = 7 + Math.round((seasonRating - 5.8) * 2.2);
-  if (wonTrophy) tp += 1;
-  return clamp(tp, 4, 16);
+// Titles pay in level points of their own (honourGains), so they add nothing here.
+export function trainingPointsFor(seasonRating) {
+  return clamp(6 + Math.round((seasonRating - 5.8) * 2.2), 4, 16);
 }
 
 // ---------- Minutes factor ----------
@@ -238,24 +239,31 @@ export function minutesFactorFor(managerTrust) {
 }
 
 // ---------- Trophy bonus ----------
-// Winning trophies boosts the stats most relevant to the player's position.
-// Younger players get +2 per stat, older ones +1. Applied once per season when
-// any trophy is won.
-// Winning sharpens you, but it must not be a way around the growth curve. This
-// used to hand a flat +1 to every key ability in every season you won anything,
-// ignoring diminishing returns entirely: ~20 trophies meant ~60 free rating
-// points, and a feedback loop where a big club made you better so you joined a
-// bigger one. Now it runs through the same curve as training and touches only
-// your best ability, so near the top it's a nudge rather than an engine.
-export function trophyBonus(player, trophies) {
-  if (!trophies || trophies.length === 0) return { abilities: player.abilities, gain: 0 };
+// Every title and personal award raises the level itself, by an amount the player can
+// see. The closer he is to the ceiling the less it adds, so titles alone never carry
+// anyone to 95, and a title in a weak league is worth less than one in a strong league.
+const HONOURS = {
+  'ליגת האלופות': 2.5, 'כדורגלן העונה': 2, 'אליפות הליגה': 1.75, 'מלך השערים': 1.6,
+  'מלך הבישולים': 1.4, 'מגן העונה': 1.4, 'שוער העונה': 1.4,
+};
+const CUP = 1;
+export function honourWorth(name, player, club) {
+  const room = clamp((93 - exactOVR(player.abilities, player.position)) / 22, 0, 1);
+  const league = club.tier <= 2 ? 1 : club.tier <= 4 ? 0.85 : 0.7;
+  return (HONOURS[name] ?? CUP) * room * league;
+}
+// Applies them one after the other and says how much each one really added.
+export function honourGains(player, names, club) {
   const w = POSITION_WEIGHTS[player.position];
-  const key = [...ABILITY_KEYS].sort((a, b) => w[b] - w[a])[0];
-  const base = player.age <= 22 ? 1.6 : 1.0;
-  const gain = base * diminishingAt(player.abilities[key]);
-  const newAbilities = { ...player.abilities };
-  newAbilities[key] = clamp(newAbilities[key] + gain, 15, 95);
-  return { abilities: newAbilities, gain };
+  let now = player;
+  const honours = names.map((name) => {
+    const worth = honourWorth(name, now, club), abilities = { ...now.abilities };
+    for (const k of ABILITY_KEYS) if (w[k] > 0) abilities[k] = clamp(abilities[k] + worth, 15, 95);
+    const gain = exactOVR(abilities, player.position) - exactOVR(now.abilities, player.position);
+    now = { ...now, abilities };
+    return { name, gain };
+  });
+  return { abilities: now.abilities, honours };
 }
 
 // ---------- Prestige (מוניטין) ----------

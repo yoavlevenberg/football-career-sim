@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ABILITY_LABELS, POSITION_WEIGHTS } from '@/game/constants';
-import { computeOVR, trainingResult } from '@/game/engine';
+import { exactOVR, trainingResult } from '@/game/engine';
 import { Signed } from '@/components/ui/bits';
 
 const FOCUSES = [
@@ -33,35 +33,31 @@ export default function Training({ state, dispatch, onPreview }) {
     const next = trainingResult(player, p.allocation, currentClub.tier);
     return { ...p, next, gain: Object.keys(p.allocation).filter((k) => next[k] - player.abilities[k] > 0.04).map((k) => [k, next[k] - player.abilities[k]]) };
   }), [player, trainingPoints, trainingAllocation, currentClub]);
-  const [chosen, setChosen] = useState(0);
-  useEffect(() => { onPreview(plans[chosen].next); }, [plans, chosen]);
 
-  const now = computeOVR(player.abilities, player.position);
-  const go = () => {
-    dispatch({ type: 'SET_ALLOCATION', allocation: plans[chosen].allocation });
+  const now = exactOVR(player.abilities, player.position);
+  const go = (plan) => {
+    dispatch({ type: 'SET_ALLOCATION', allocation: plan.allocation });
     dispatch({ type: 'CONFIRM_TRAINING' });
   };
   return (
     <>
       <h2 className="big">קיץ, גיל {player.age}</h2>
-      {seasonMeta.srText && <p className="say">{seasonMeta.srText} מאחוריך, ויש לך {trainingPoints} נקודות אימון.{seasonMeta.bonus > 0 ? ` ${seasonMeta.bonus} מהן בונוס על העונה.` : ''}</p>}
       {seasonMeta.news && <p className="news">{seasonMeta.news}</p>}
       {player.injuryStatus.active && <p className="news bad">אתה עדיין פצוע, ותתחיל את העונה בחוץ.</p>}
-      <h3>במה להתאמן?</h3>
+      <p className="say">במה להתאמן?</p>
       <div className="opts">
-        {plans.map((p, i) => {
-          const after = computeOVR(p.next, player.position);
+        {plans.map((p) => {
+          const gain = exactOVR(p.next, player.position) - now;
           return (
-            <button key={p.label} type="button" className="opt" aria-pressed={i === chosen} onClick={() => setChosen(i)}>
+            <button key={p.label} type="button" className="opt" onClick={() => go(p)} onMouseEnter={() => onPreview(p.next)} onMouseLeave={() => onPreview(null)}>
               <span className="ot"><b>{p.label}</b>
                 <span className="fxs">{p.gain.map(([k, v]) => <span key={k} className="p"><b><Signed v={v} /></b> {ABILITY_LABELS[k]}</span>)}</span>
               </span>
-              <span className="lvl"><b>{Math.round(after)}</b><small>רמה, היום {Math.round(now)}</small></span>
+              <span className="lvl"><b className={gain < 0 ? 'n' : 'y'}><Signed v={gain} /></b><small>רמה</small></span>
             </button>
           );
         })}
       </div>
-      <div className="acts"><button type="button" className="go" onClick={go}>לצאת לעונה</button></div>
     </>
   );
 }

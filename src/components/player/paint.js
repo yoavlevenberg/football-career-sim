@@ -9,6 +9,8 @@ const CHEST = 434; // how far the shirt number is above the boots
 const GREEN = 134; // how bright the green shirt is where it is neither lit nor in shade
 const NECK = [96, 175]; // the head keeps its width; from here down the body follows the weight
 const FONT = '800 46px "Rubik Variable", Arial, sans-serif';
+// Without the font the number is drawn in Arial; the photo must not be lost with it.
+const numberFont = () => document.fonts.load(FONT, '10').catch(() => {});
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 const photos = new Map(), dressed = new Map();
@@ -55,7 +57,7 @@ function print(q, number, color, x, y, stripe) {
 async function dress(face, color, number, stripe) {
   const key = [face, color, number, stripe].join();
   if (!dressed.has(key)) {
-    const [img] = await Promise.all([photo(face), document.fonts.load(FONT, '10')]), [c, q] = blank();
+    const [img] = await Promise.all([photo(face), numberFont()]), [c, q] = blank();
     q.drawImage(img, 0, 0);
     const data = q.getImageData(0, 0, W, H);
     dye(data.data, color, stripe);
@@ -83,7 +85,7 @@ function shirtMiddle({ data }) {
 export const preload = ({ face = 1 }) => [`joy/${face}`, `sad/${face}`, `joy/${HEADS[face]?.from ?? face}`].forEach((name) => { photo(name).catch(() => {}); });
 
 export async function posed({ face = 1, number, height, weight }, color, pose, stripe) {
-  const [img] = await Promise.all([photo(`${pose}/${face}`), document.fonts.load(FONT, '10')]), [from, q] = blank(POSE_W, POSE_H);
+  const [img] = await Promise.all([photo(`${pose}/${face}`), numberFont()]), [from, q] = blank(POSE_W, POSE_H);
   q.drawImage(img, 0, 0);
   const data = q.getImageData(0, 0, POSE_W, POSE_H), middle = shirtMiddle(data);
   dye(data.data, color, stripe, POSE_W);
@@ -112,7 +114,7 @@ export const armOf = (face = 1) => ARMS[HEADS[face]?.from ?? face];
 // Two pictures of the same size: the body without the raised arm, and the arm alone.
 export async function lifting({ face = 1, number }, color, stripe) {
   const swap = HEADS[face], arm = armOf(face);
-  const [img, head] = await Promise.all([photo(`joy/${swap?.from ?? face}`), swap && photo(`joy/${face}`), document.fonts.load(FONT, '10')]);
+  const [img, head] = await Promise.all([photo(`joy/${swap?.from ?? face}`), swap && photo(`joy/${face}`), numberFont()]);
   const [whole, q] = blank(POSE_W, POSE_H);
   q.drawImage(img, 0, 0);
   if (swap) {

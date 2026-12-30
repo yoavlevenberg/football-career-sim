@@ -1,4 +1,5 @@
 import { ABILITY_KEYS, ABILITY_LABELS } from '@/game/constants';
+import { exactOVR } from '@/game/engine';
 import { Count, Effects, FromTo, Signed } from '@/components/ui/bits';
 import { Cup } from '@/components/ui/icons';
 
@@ -22,7 +23,10 @@ export default function Recap({ state, dispatch }) {
   const { player, lastSeason: s, flags, transferOffers, seasonLog, choices } = state;
   const gk = player.position === 'GK';
   const { before, after } = s;
-  const sources = [['אימונים', s.trainingGain], ['משחקים והחלטות', s.ovrEnd - s.ovrStart - s.ageDecline - s.trainingGain], ['גיל', s.ageDecline]].filter(([, v]) => Math.abs(v) >= 0.05);
+  // Careers saved before prizes had points have no list of them.
+  const honours = s.honours || [], level = [before, after].map((x) => exactOVR(x.abilities, player.position));
+  const won = honours.reduce((sum, h) => sum + h.gain, 0), total = level[1] - level[0];
+  const sources = [['אימונים', s.trainingGain], ['משחקים והחלטות', total - won - s.ageDecline - s.trainingGain], ['גיל', s.ageDecline]].filter(([, v]) => Math.abs(v) >= 0.05);
   const best = ABILITY_KEYS.map((k) => [k, after.abilities[k] - before.abilities[k]]).sort((a, b) => b[1] - a[1])[0];
   const row = s.leagueTable.find((r) => r.isPlayer);
   const last = seasonLog[seasonLog.length - 2];
@@ -37,26 +41,29 @@ export default function Recap({ state, dispatch }) {
       <h2 className="big">{s.position === 1 ? 'אלופים!' : `סיימתם במקום ${s.position}`}</h2>
       {(s.promotionNote || s.relegationNote) && <p className={s.promotionNote ? 'news good' : 'news bad'}>{s.promotionNote || s.relegationNote}</p>}
       {!s.played && <p className="news bad">לא שיחקת אף משחק העונה.</p>}
+      <div className="climb">
+        <p><span>{Math.round(level[0])}</span> ← <b className={total >= 0 ? 'y' : 'n'}><Count from={Math.round(level[0])} value={Math.round(level[1])} ms={1400} /></b></p>
+        <ul>
+          {honours.map((h, i) => <li key={h.name} className="prize" style={{ '--n': i }}><Cup /><span>{h.name}</span><b className="y"><Signed v={h.gain} /></b></li>)}
+          {sources.map(([l, v], i) => <li key={l} style={{ '--n': honours.length + i }}><span>{l}</span><b className={v > 0 ? 'y' : 'n'}><Signed v={v} /></b></li>)}
+        </ul>
+      </div>
       <div className="tot four">
         <div><b><Count from={0} value={s.matches} /></b><span>משחקים</span></div>
         <div><b><Count from={0} value={s[main]} /></b><span>{gk ? 'שערים נקיים' : 'שערים'}</span></div>
         <div><b><Count from={0} value={s.assists} /></b><span>בישולים</span></div>
         <div><b>{s.played ? s.seasonRating.toFixed(1) : '-'}</b><span>ציון העונה</span></div>
       </div>
-      {(s.trophies.length > 0 || s.awards.length > 0) && (
-        <div className="won">{s.trophies.map((t) => <span key={t}><Cup />{t}</span>)}{s.awards.map((t) => <span key={t} className="aw">{t}</span>)}</div>
-      )}
       {s.newInjury && <p className="news bad">{INJURY[s.newInjury.severity]}</p>}
 
+      <details className="more all"><summary>כל המספרים של העונה</summary>
       <section className="sum">
         <h3>במה עלית ובמה ירדת</h3>
         <p className="note">{best[1] >= 0.05 ? `העלייה הגדולה שלך: ${ABILITY_LABELS[best[0]]}.` : 'אף יכולת לא עלתה השנה.'} ההשוואה היא {last ? 'לסוף העונה הקודמת' : 'לתחילת הקריירה'}, כולל אימוני הקיץ.</p>
         <ul className="grow">
-          <Growth label="רמה כללית" from={s.ovrStart} to={s.ovrEnd} />
           {ABILITY_KEYS.map((k) => <Growth key={k} label={ABILITY_LABELS[k]} from={before.abilities[k]} to={after.abilities[k]} />)}
           <Growth label="אמון המאמן" from={before.trust} to={after.trust} />
         </ul>
-        {sources.length > 0 && <p className="note from">מאיפה הגיע השינוי ברמה: {sources.map(([l, v]) => <span key={l}>{l} <Signed v={v} /></span>)}</p>}
       </section>
 
       <section className="sum">
@@ -89,6 +96,7 @@ export default function Recap({ state, dispatch }) {
           </ul>
         </section>
       )}
+      </details>
       <div className="acts">
         <button type="button" className="go" onClick={() => dispatch({ type: 'FINISH_SEASON' })}>{offers ? 'לחלון ההעברות' : 'לעונה הבאה'}</button>
         {player.age >= 33 && <button type="button" className="ghost" onClick={() => dispatch({ type: 'RETIRE' })}>לפרוש</button>}

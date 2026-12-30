@@ -1,4 +1,4 @@
-import { computeOVR, injuryOdds, minutesFactorFor } from '@/game/engine';
+import { computeOVR, exactOVR, injuryOdds, minutesFactorFor } from '@/game/engine';
 import { applyDeltasToPlayer } from '@/game/reducer';
 
 const share = (p) => Math.round(minutesFactorFor(p.relations.managerTrust) * 100);
@@ -19,16 +19,4 @@ export function meaningOf(before, after) {
   return out;
 }
 
-export const meaningOfEffects = (player, effects) => meaningOf(player, applyDeltasToPlayer(player, effects || {}));
-
-// How the match ends if the moment gives this. The rest of the match is not
-// played on, so the score after the moment is the final score.
-export function scoreAfter(match, gives, success) {
-  const us = match.us + (success && (gives === 'goal' || gives === 'assist') ? 1 : 0);
-  const them = match.them + (!success && gives === 'stop' ? 1 : 0);
-  const cup = match.comp !== 'league';
-  const score = `${Math.max(us, them)}:${Math.min(us, them)}`;
-  if (us === them) return cup ? `${score}, והגמר יוכרע בפנדלים` : `תיקו ${score}, נקודה אחת`;
-  if (us > them) return cup ? `ניצחון ${score} וזכייה בגביע` : `ניצחון ${score}, 3 נקודות`;
-  return cup ? `הפסד ${score} בגמר` : `הפסד ${score}`;
-}
+export const levelChange = (player, effects) => exactOVR(applyDeltasToPlayer(player, effects || {}).abilities, player.position) - exactOVR(player.abilities, player.position);

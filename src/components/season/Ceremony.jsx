@@ -3,7 +3,7 @@ import confetti from 'canvas-confetti';
 import Lifter from '@/components/player/Lifter';
 import { homeShirt } from '@/components/ui/kit';
 import Trophy from '@/components/ui/Trophy';
-import { calm } from '@/components/ui/bits';
+import { Signed, calm } from '@/components/ui/bits';
 import { cheer, hush } from '@/sound';
 import Film from './Film';
 
@@ -16,7 +16,7 @@ const titleOf = (won) => {
 };
 
 // The trophies of the season, lifted before the summary opens: first the short film, then him.
-export default function Ceremony({ player, club, trophies, onDone }) {
+export default function Ceremony({ player, club, trophies, honours = [], onDone }) {
   const box = useRef(null), paper = useRef(null);
   const [lift, setLift] = useState(calm);
   useEffect(() => {
@@ -40,6 +40,7 @@ export default function Ceremony({ player, club, trophies, onDone }) {
     return () => { clearInterval(rain); timers.forEach(clearTimeout); fire.reset(); };
   }, [lift]);
   const title = titleOf(trophies);
+  const gain = honours.filter((h) => trophies.includes(h.name)).reduce((s, h) => s + h.gain, 0);
   // He lifts the biggest one; the others wait beside the title.
   const [best, ...rest] = trophies.map((t) => KIND[t] || 'cup').sort((a, b) => RANK.indexOf(a) - RANK.indexOf(b));
   return (
@@ -51,6 +52,7 @@ export default function Ceremony({ player, club, trophies, onDone }) {
         {rest.length > 0 && <div className="others">{rest.map((kind, i) => <Trophy key={i} kind={kind} />)}</div>}
         <h2>{title}</h2>
         <p>{club.name}: {trophies.join(', ')}</p>
+        {gain >= 0.05 && <p className="lift y"><b><Signed v={gain} /></b> רמה</p>}
         <button type="button" className="go" autoFocus onClick={onDone}>לסיכום העונה</button>
       </div>
       </>}

@@ -4,10 +4,10 @@ import {
   clamp, randInt, rnd,
 } from './constants.js';
 import {
-  computeOVR, createPlayer, applyAgeCurve, trainingResult, trainingPointsFor, breakthroughBonus, minutesFactorFor,
+  computeOVR, exactOVR, createPlayer, applyAgeCurve, trainingResult, trainingPointsFor, breakthroughBonus, minutesFactorFor,
   rateSeason, injuryCheck, driftRelations, generateTransferOffers, suggestAllocation, joiningTrust,
   splitPending, planStops, pickCard, resolveConsequenceCard, resolveCard, RECENT_CARDS,
-  legacyScore, legacyRank, legacyPaths, trophyBonus, simulateNationalTeam, diminishingAt,
+  legacyScore, legacyRank, legacyPaths, honourGains, simulateNationalTeam, diminishingAt,
   prestigeGrowthForSeason, loyaltyBonus,
 } from './engine.js';
 import {
@@ -181,7 +181,7 @@ export function gameReducer(state, action) {
 
     case 'CHOOSE_CLUB': {
       const club = action.club;
-      const ovr = computeOVR(state.player.abilities, state.player.position);
+      const ovr = exactOVR(state.player.abilities, state.player.position);
       return {
         ...state,
         currentClub: club,
@@ -201,7 +201,7 @@ export function gameReducer(state, action) {
       if (state.gamePhase !== 'training') return state;
       const { currentClub, trainingAllocation } = state;
       let player = { ...state.player, abilities: trainingResult(state.player, trainingAllocation, currentClub.tier) };
-      const ovrAfterTraining = computeOVR(player.abilities, player.position);
+      const ovrAfterTraining = exactOVR(player.abilities, player.position);
 
       const { waiting, effects, due } = splitPending(state.pendingConsequences, player.age);
       const applied = {};
@@ -462,13 +462,9 @@ function runSeason(state) {
     player = { ...player, abilities: newAbilities };
   }
 
-  // Trophy bonus: winning trophies boosts the stats relevant to the position.
-  let trophyGain = 0;
-  if (trophies.length > 0) {
-    const tb = trophyBonus(player, trophies);
-    player = { ...player, abilities: tb.abilities };
-    trophyGain = tb.gain;
-  }
+  // Titles and awards raise the level directly.
+  const { abilities: raised, honours } = honourGains(player, [...trophies, ...awards], currentClub);
+  player = { ...player, abilities: raised };
 
   // Promotion: finishing top 2 in a second-tier league promotes the club.
   let promotedClub = null;
@@ -577,7 +573,7 @@ function runSeason(state) {
       seasonRating: finalSR, trophies, awards, rival, cups: season.cups, inEurope,
       leagueTable,
       ovrStart: seasonMeta.ovrStart, ageDecline: seasonMeta.ageDecline, trainingGain: seasonMeta.trainingGain,
-      autoGrowth, trophyGain, ovrEnd,
+      autoGrowth, honours, ovrEnd,
       trustEnd: relations.managerTrust, prestigeGain,
       before: seasonMeta.before, after: standing(updatedPlayer),
       newInjury, club: currentClub, promotionNote, relegationNote,
@@ -611,17 +607,16 @@ function advanceSeason(state) {
   const newAge = player.age + jump;
   if (newAge > 37) return retire(state);
 
-  const ovrStart = computeOVR(player.abilities, player.position);
+  const ovrStart = exactOVR(player.abilities, player.position);
   let afterCurveAbilities = player.abilities;
   for (let i = 1; i <= jump; i++) {
     afterCurveAbilities = applyAgeCurve(afterCurveAbilities, player.age + i);
   }
-  const afterCurve = computeOVR(afterCurveAbilities, player.position);
+  const afterCurve = exactOVR(afterCurveAbilities, player.position);
   const ageDecline = afterCurve - ovrStart;
 
   const sr = state.lastSeason ? state.lastSeason.seasonRating : 6;
-  const wonTrophy = state.lastSeason && state.lastSeason.trophies.length > 0;
-  const baseTp = trainingPointsFor(sr, wonTrophy);
+  const baseTp = trainingPointsFor(sr);
   const bonus = breakthroughBonus(sr, newAge);
   // Hard ceiling on the combined award: the breakthrough bonus stacks on top of an
   // already rating-scaled amount, and without this a great season could hand out
